@@ -4,13 +4,15 @@
 
   const release = document.querySelector('meta[name="cermat-release"]').content;
   const button = document.getElementById('cermat-update');
+  const workspace = document.querySelector('#layout .body');
+  const archive = document.getElementById('archive');
   const frames = [...document.querySelectorAll('[data-subject-frame]')];
   let registration;
   let canUpdate = false;
   let lastCheck = 0;
 
   function paint() {
-    const busy = frames.some(frame => {
+    const busy = workspace?.dataset.route==='session' || archive?.classList.contains('is-paper') || frames.some(frame => {
       const app = frame.contentDocument?.getElementById('app');
       return app?.matches('.paperview') || app?.querySelector('.workspace-top');
     });
@@ -68,6 +70,9 @@
     paint();
     if (!button.hidden) location.reload();
   };
+  const viewObserver = new MutationObserver(paint);
+  if (workspace) viewObserver.observe(workspace,{attributes:true,attributeFilter:['data-route']});
+  if (archive) viewObserver.observe(archive,{attributes:true,attributeFilter:['class']});
   for (const frame of frames) {
     frame.addEventListener('load', () => observe(frame));
     observe(frame);

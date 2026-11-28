@@ -1,14 +1,14 @@
-# Cermat testy · Matematika pro 9. třídu
+# Odraz Studovna · Matematika a čeština pro 9. třídu
 
 [Otevřít aplikaci](https://michalcizek86-create.github.io/cermat-iphone-beta/)
 
-Žákovská verze obsahuje oficiální termíny, náhodný mix, procvičování podle témat a pracovní papír. Odpovědi, výsledky a kresby se ukládají v aktuálním profilu prohlížeče. Nový profil začíná bez rozepsaných testů a výsledků.
+Žákovská verze spojuje denní plán, krátké tréninky a zajímavosti s archivem CERMATu. V archivu jsou oficiální termíny, náhodný mix, procvičování podle témat a pracovní papír. Odpovědi, výsledky a kresby se ukládají v aktuálním profilu prohlížeče. Nový profil začíná bez rozepsaných testů a výsledků.
 
 ## iPhone a offline použití
 
 1. Otevři aplikaci v Safari.
 2. V nabídce **Sdílet** zvol **Přidat na plochu**.
-3. Otevři aplikaci z nové ikony a v Nastavení vyčkej na **Offline připraveno**.
+3. Otevři aplikaci z nové ikony a v části **Testy → Matematika → Nastavení** vyčkej na **Offline připraveno**.
 
 ## Vydávání změn
 

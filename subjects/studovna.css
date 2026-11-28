@@ -1,0 +1,31 @@
+html[data-studovna] body {
+  background: #f8f7f3 url('../assets/paper-grain.60a3ea610bc1.webp');
+}
+html[data-studovna] .homev .topnav { display: contents; }
+html[data-studovna] .homev .topnav .tn-in,
+html[data-studovna] .subject-switch,
+html[data-studovna] .homev .notebook-hero,
+html[data-studovna] .homev .notebook-margin > :not(.notebook-progress),
+html[data-studovna] .homev .topic-home,
+html[data-studovna] .homev .study-footer,
+html[data-studovna] :is(.folio-brand,.folio-links) { display: none !important; }
+
+html[data-studovna] .homev .sbar:not([hidden]) { margin: 0 0 12px; }
+html[data-studovna] .homev .notebook-layout { display: block; }
+html[data-studovna] .homev .notebook-margin { margin-top: 20px; padding: 0; border: 0; }
+html[data-studovna] .homev .test-library { margin-top: 0; }
+html[data-studovna] main.homev { max-width: 1150px; padding-top: 14px; }
+html[data-studovna] main:not(.paperview) { padding-inline: clamp(12px,3vw,36px); }
+html[data-studovna] .homev .library-heading h2 { font-size: clamp(1.45rem,3.5vw,1.95rem); }
+html[data-studovna] .homev .notebook-mix { border-radius: 12px; }
+
+html[data-studovna] .paperview:has(.folio-columns) .workspace-top {
+  grid-template-areas: "back title save timer finish";
+  padding-block: 9px 12px;
+}
+@media (max-width: 760px) {
+  html[data-studovna] .paperview:has(.folio-columns) .workspace-top {
+    grid-template-areas: "title title title" "back timer finish" "save save save";
+    padding-block: 6px;
+  }
+}

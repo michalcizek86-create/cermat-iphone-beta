@@ -1,35 +1,68 @@
 <!doctype html>
-<html lang="cs"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="cermat-edition" content="student">
-<meta name="cermat-release" content="a586a1b073fcbee4">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#f8f7f3">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Cermat testy">
-<meta name="description" content="Příprava na přijímací zkoušky CERMAT. Matematika a český jazyk pro 9. třídu.">
-<title>Cermat testy</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="icon" href="./icons/favicon-32.png">
-<style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f8f7f3;color:#262b29;color-scheme:light;}
-iframe{position:fixed;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border:0;background:#f8f7f3;}
-[hidden]{display:none!important;}
-#subject-loading{position:fixed;inset:0;display:grid;place-content:center;gap:12px;padding:24px;background:#f8f7f3;font:16px/1.5 system-ui,sans-serif;}
-#subject-loading h1{font:500 26px/1.2 Georgia,serif;margin:0;}#subject-loading p{margin:0;}#subject-retry{padding:10px 14px;font:inherit;color:#1e4059;background:#d8eaf4;border:1px solid #a7c2d3;border-radius:4px;}
-#cermat-update{position:fixed;z-index:4;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));min-height:44px;padding:9px 14px;border:1px solid #a7c2d3;border-radius:6px;background:#e9f2f8;color:#1e4059;box-shadow:0 2px 9px #20384820;font:600 14px/1.35 system-ui,sans-serif;cursor:pointer}
-#cermat-update:focus-visible{outline:2px solid #356784;outline-offset:3px}
-</style>
-<link rel="stylesheet" href="./subjects/motion.css?v=d45787fa0790">
-<script defer src="./subjects/shell.js?v=cfd999f4deb5"></script>
-<script defer src="./subjects/update.js?v=85c3549bff9b"></script>
-</head><body>
-<iframe title="Matematika" name="mathematics" data-subject-frame="math" src="./matematika.html?v=5e86b04fb887"></iframe>
-<iframe title="Český jazyk" name="czech" data-subject-frame="cz" src="./cestina/index.html?v=299b7b2ed289" hidden></iframe>
-<section id="subject-loading" role="status"><h1>Cermat testy</h1><p id="subject-loading-text">Načítám aplikaci…</p><button id="subject-retry" hidden>Zkusit znovu</button></section>
-<noscript>Pro práci s aplikací povol JavaScript v prohlížeči.</noscript>
-<button id="cermat-update" type="button" hidden>Načíst novou verzi</button>
-</body></html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="cermat-edition" content="student">
+  <meta name="cermat-release" content="5e08acca4eee2828">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Cermat testy">
+  <meta name="theme-color" content="#f8f7f3">
+  <meta name="description" content="Denní příprava Odrazu, oficiální testy CERMAT a zajímavosti z matematiky a češtiny.">
+  <title>Odraz Studovna — příprava na přijímačky</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" href="./studovna/mark.svg?v=b9c0056d7c84" type="image/svg+xml">
+  <link rel="stylesheet" href="./subjects/worksheet.css">
+  <link rel="stylesheet" href="./studovna/style.css?v=c5e918f138cf">
+  <script defer src="./js/geometry.bbee47810086.js"></script>
+  <script defer src="./subjects/worksheet.js"></script>
+  <script defer src="./js/paper-editor.9b3f1cf1ff6a.js"></script>
+  <script defer src="./subjects/update.js?v=94a0bb7b7ed0"></script>
+  <script type="module" src="./studovna/app.js?v=9f1031612310"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Přeskočit na obsah</a>
+  <div id="layout">
+    <div class="body">
+      <header id="top"></header>
+      <main id="main" tabindex="-1"></main>
+      <section id="archive" class="archive" hidden aria-label="Oficiální testy CERMAT">
+        <header class="archive-header">
+          <div class="archive-heading">
+            <div class="archive-intro"><h1 tabindex="-1">Testy CERMAT</h1><p>Oficiální termíny z matematiky a češtiny.</p></div>
+            <div class="archive-modes"><span class="active-mode" aria-current="page">Oficiální termíny</span><button type="button" data-go="exams">Krátké testy Odraz</button></div>
+          </div>
+          <div class="archive-controls">
+            <div class="segmented archive-subjects" style="--segments:2;--segment:0" role="group" aria-label="Předmět">
+              <button type="button" data-archive-subject="math" aria-pressed="true">Matematika</button><button type="button" data-archive-subject="cz" aria-pressed="false">Čeština</button>
+            </div>
+            <nav class="archive-tools" aria-label="Navigace archivu">
+              <button type="button" data-archive-target="home">Přehled</button>
+              <button type="button" data-archive-target="topics">Témata</button>
+              <button type="button" data-archive-target="progress">Pokrok</button>
+              <button type="button" data-archive-target="history">Historie</button>
+              <button type="button" data-archive-target="search">Hledat</button>
+              <button type="button" data-archive-target="settings">Nastavení</button>
+            </nav>
+          </div>
+        </header>
+        <div class="archive-frames" id="archive-frames" data-math-src="./matematika.html?studovna=1&amp;v=110c005c459b" data-cz-src="./cestina/index.html?studovna=1&amp;v=5042fb7c1902">
+          <div id="archive-loading" hidden>
+            <p id="archive-loading-text" role="status">Načítám archiv testů…</p>
+            <button class="button outline" type="button" data-archive-retry hidden>Zkusit znovu</button>
+          </div>
+        </div>
+      </section>
+      <footer>ODRAZ<span>Příprava na jednotnou přijímací zkoušku</span><div><button data-go="facts">Zajímavosti</button></div></footer>
+    </div>
+  </div>
+  <nav id="mobile" aria-label="Hlavní navigace"></nav>
+  <dialog id="dialog"></dialog>
+  <button id="cermat-update" class="button primary" type="button" hidden>Načíst novou verzi</button>
+  <div id="announcer" class="sr" aria-live="polite"></div>
+  <noscript>Pro spuštění tréninku je potřeba povolit JavaScript.</noscript>
+</body>
+</html>

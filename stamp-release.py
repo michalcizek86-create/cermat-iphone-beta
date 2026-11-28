@@ -16,6 +16,11 @@ def set_constant(source, name, value):
     return result
 
 
+def asset_stamp(html, path, fingerprint):
+    return re.sub(rf'({re.escape(path)})(?:\?v=[a-f0-9]+)?(?=")',
+                  rf'\g<1>?v={fingerprint[:12]}', html)
+
+
 root = Path(__file__).resolve().parent
 worker = root / "service-worker.js"
 shell = root / "index.html"
@@ -23,12 +28,31 @@ verification = root / "VERIFICATION.json"
 source = worker.read_text(encoding="utf-8")
 files = json.loads(re.search(r"^const FILES = (.*);$", source, re.M)[1])
 update_script = "./subjects/update.js"
-if update_script not in files:
-    files.append(update_script)
+study_files = [f"./studovna/{name}" for name in (
+    "app.js", "archive.js", "lessons.js", "math-paper.js", "motion.js", "style.css", "mark.svg",
+    "editorial/facts.js", "editorial/komensky.webp", "editorial/jungmann.webp",
+)]
+embedded = ["./subjects/studovna.css", "./subjects/studovna.js"]
+for path in [update_script, *study_files, *embedded]:
+    if path not in files:
+        files.append(path)
 
+subject_pages = {"./matematika.html": "./", "./cestina/index.html": "../"}
+for name, prefix in subject_pages.items():
+    page = root / name
+    html = page.read_text(encoding="utf-8")
+    for path in embedded:
+        html = asset_stamp(html, prefix + path[2:], digest((root / path).read_bytes()))
+    page.write_text(html, encoding="utf-8")
 hashes = {path: digest((root / path).read_bytes()) for path in files if path != "./index.html"}
-shell_html = re.sub(r'(\./subjects/update\.js)(?:\?v=[a-f0-9]+)?(?=")', rf'\g<1>?v={hashes[update_script][:12]}',
-                    shell.read_text(encoding="utf-8"))
+shell_html = shell.read_text(encoding="utf-8")
+for path in (update_script, "./studovna/style.css", "./studovna/mark.svg"):
+    shell_html = asset_stamp(shell_html, path, hashes[path])
+study_hash = digest("".join(hashes[path] for path in study_files).encode())
+shell_html = asset_stamp(shell_html, "./studovna/app.js", study_hash)
+for path in subject_pages:
+    shell_html = re.sub(rf'({re.escape(path)}\?studovna=1)(?:&amp;v=[a-f0-9]+)?(?=")',
+                        rf'\g<1>&amp;v={hashes[path][:12]}', shell_html)
 tag = r'(<meta name="cermat-release" content=")[a-f0-9]+(">)'
 neutral_html = re.sub(tag, r"\g<1>0000000000000000\2", shell_html)
 neutral_worker = set_constant(set_constant(source, "RELEASE", "'0000000000000000'"), "ASSET_HASHES", "{}")
