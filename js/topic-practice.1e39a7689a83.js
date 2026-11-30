@@ -40,13 +40,15 @@
     }
     resolve(ref){
       const exact=this.byRef.get(refKey(ref));if(exact&&exact.ref.fingerprint===ref.fingerprint)return exact;
+      const original=root.CermatMathAudit?.legacyQuestion(ref.examId,ref.questionId);
+      if(original&&fingerprint(original)===ref.fingerprint)return {question:original,ref};
       const candidates=this.byFingerprint.get(ref.fingerprint)||[];
       return candidates.find(x=>x.ref.examId===ref.examId)||(ref.sourceId?candidates.find(x=>x.ref.sourceId===ref.sourceId):candidates.find(x=>ref.examTitle&&x.exam.title===ref.examTitle))||null;
     }
     pool(category,subtopics=[]){
       const chosen=validTags(subtopics).filter(t=>topicCategory.get(t)===category),seenSources=new Set(),seenContent=new Set();
       return this.entries.filter(entry=>{
-        if(entry.review||entry.excluded||!entry.categories.includes(category)||chosen.length&&!chosen.some(t=>entry.tags.includes(t)))return false;
+        if(entry.question.type==='manual'||entry.review||entry.excluded||!entry.categories.includes(category)||chosen.length&&!chosen.some(t=>entry.tags.includes(t)))return false;
         if(seenContent.has(entry.ref.fingerprint)||entry.ref.sourceId&&seenSources.has(entry.ref.sourceId))return false;
         seenContent.add(entry.ref.fingerprint);if(entry.ref.sourceId)seenSources.add(entry.ref.sourceId);return true;
       });

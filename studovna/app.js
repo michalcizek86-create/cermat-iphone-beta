@@ -116,7 +116,7 @@ function paintChrome() {
   if (!el('top').children.length) {
     el('mobile').innerHTML=navLinks(true);
     el('top').innerHTML=`<div class="top-inner">
-      <button class="brand" type="button" data-go="home" aria-label="Odraz Studovna, můj plán"><img src="./studovna/mark.svg" width="39" height="43" alt=""><span><strong>Odraz Studovna</strong><small>Matematika a čeština · 9. třída</small></span></button>
+      <button class="brand" type="button" data-go="home" aria-label="Odraz, můj plán"><img src="./studovna/mark.svg" width="39" height="43" alt=""><span><strong>Odraz</strong><small>Matematika a čeština · 9. třída</small></span></button>
       <nav class="top-nav" aria-label="Hlavní navigace">${navLinks()}</nav>
       <div class="top-actions">
         <button type="button" class="icon-btn top-facts" data-go="facts" aria-label="Zajímavosti" title="Zajímavosti">${icon('hint')}<span>Zajímavosti</span></button>

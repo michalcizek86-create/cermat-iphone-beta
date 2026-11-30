@@ -20,9 +20,20 @@ function factMarkup(){return fact?root.CermatUI.fact({title:fact.title,text:fact
   function score(test){const value=stats[test.id];return value?Math.round(value.best)+' %':'—';}
   function progressMarkup(test){const draft=saved(test);return draft?`<span class="draft-mark">Rozepsáno · ${answeredCount(draft)}/${draft.questions.length} odpovědí</span>`:stats[test.id]?'<span class="completion-mark">Dokončeno</span>':'<span class="mut">Zatím nespuštěno</span>';}
   function startButton(test,index){return `<button class="p" onclick="startT(tests[${index}])" aria-label="${saved(test)?'Pokračovat v testu':'Spustit test'} ${e(test.title)}">${saved(test)?'Pokračovat':'Spustit'}</button>`;}
-function termRow(test,index){
+  function officialPdfLinks(source,page){
+    const cermat=/^https:\/\/prijimacky\.cermat\.gov\.cz\//;
+    const paper=source?.sourcePdf, key=source?.answerKeyPdf;
+    const link=(url,label)=>`<a href="${e(url)}" target="_blank" rel="noopener">${label}</a>`;
+    if(page)return cermat.test(key)?link(key+'#page='+Number(page),'Klíč CERMAT · strana '+Number(page)):'';
+    return [cermat.test(paper)?link(paper,'Zadání PDF'):'',cermat.test(key)?link(key,'Klíč PDF'):''].filter(Boolean).join(' · ');
+  }
+  function termRow(test,index){
     const source=test.officialSource;
-    return root.CermatUI.term({id:test.id,title:source.examTerm||test.title,meta:`${test.questions.length} úloh <span>·</span> ${test.minutes?test.minutes+' min':'bez limitu'} <span>·</span> ${tpts(test)} bodů`,status:progressMarkup(test),review:test.reviewQuestionCount?`<span class="term-review">K ruční kontrole: ${test.reviewQuestionCount} ${test.reviewQuestionCount===1?'podúloha':test.reviewQuestionCount<5?'podúlohy':'podúloh'}. <a href="${e(source.sourcePdf)}" target="_blank" rel="noopener">Celé zadání PDF</a></span>`:'',best:score(test),actions:startButton(test,index)});
+    const count=test.officialTaskCount||test.questions.length;
+    return root.CermatUI.term({id:test.id,title:source.examTerm||test.title,
+      meta:`${count} úloh <span>·</span> ${test.minutes} min <span>·</span> ${tpts(test)} bodů`,
+      status:progressMarkup(test),review:`<div class="term-review">${officialPdfLinks(source)}</div>`,
+      best:score(test),actions:startButton(test,index)});
   }
   function library(){
     const groups=new Map();
@@ -34,7 +45,7 @@ function termRow(test,index){
     if(!expanded.size&&years.length&&!library.initialized){expanded.add(years[0]);library.initialized=true;}
     const cards=years.map(year=>{
       const exams=groups.get(year), unfinished=exams.filter(({test})=>saved(test)).length, done=exams.filter(({test})=>stats[test.id]).length;
-      const tasks=exams.reduce((count,{test})=>count+test.questions.length,0);
+      const tasks=exams.reduce((count,{test})=>count+(test.officialTaskCount||test.questions.length),0);
       const termLabel=exams.length===1?'termín':exams.length<5?'termíny':'termínů';
       return root.CermatUI.year({year,open:expanded.has(year)||filt,count:exams.length,tasks,unfinished,done,terms:exams.map(({test,index})=>termRow(test,index)).join('')});
     }).join('');
@@ -101,6 +112,11 @@ function navigation(){
   }
   function answersMarkup(q,index){
     const label=questionLabel(q,index),answer=ans[q.id];
+    if(q.type==='manual')return q.parts.map((part,i)=>{
+      const label=cur.temp ? (q.parts.length===1?questionLabel(q,index):questionLabel(q,index)+'.'+(i+1)) : part;
+      const id='final-'+q.id+'-'+i;
+      return `<div class="ansb final-short"><label for="${e(id)}">Úloha ${e(label)}</label><input id="${e(id)}" type="text" value="${e(answer?.[i]??'')}" data-id="${e(q.id)}" data-part="${i}" autocomplete="off" oninput="setS(this.dataset.id,Number(this.dataset.part),this.value)"></div>`;
+    }).join('');
     if(q.type==='draw')return `<p class="construction-note">Úloha ${e(label)} · Konstrukci proveď přímo v zadání. Po odevzdání ji porovnáš se vzorovým řešením.</p>`;
     if(q.type==='short')return `<div class="ansb final-short"><label for="final-${e(q.id)}">Úloha ${e(label)}</label><input id="final-${e(q.id)}" type="text" spellcheck="false" placeholder="Výsledek" value="${e(answer??'')}" aria-label="Odpověď na úlohu ${e(label)}" data-id="${e(q.id)}" autocomplete="off" oninput="ans[this.dataset.id]=this.value"></div>`;
     if(q.type==='choice')return `<fieldset class="final-choice"><legend class="ws-question">Úloha ${e(label)}</legend><div class="opts${cur.temp?' row':''}">${q.options.map((option,k)=>`<label class="po"><input type="radio" name="final-${e(q.id)}" data-id="${e(q.id)}" data-k="${k}" ${answer===k?'checked':''} onclick="pick(this)"><span class="bub">${L[k]}</span>${option?`<span>${e(option)}</span>`:''}</label>`).join('')}</div></fieldset>`;
@@ -159,8 +175,10 @@ function navigation(){
     const previous=!test.temp?store.records.get(test.id):null;
     if(previous?.status==='in-progress'){startRecord(previous,true);return;}
     if(view==='run'){pauseClock();capture();}
-    const ordered=(force||test.shuffle||getP().rq)?[...test.questions].sort(()=>Math.random()-.5):test.questions;
-    const questions=(force||getP().ro)?ordered.map(q=>q.type==='choice'?shufOpts(q):q):ordered;
+    const shuffleQuestions=!test.auditVersion&&(force||test.shuffle||getP().rq);
+    const shuffleOptions=!test.auditVersion&&(force||getP().ro);
+    const ordered=shuffleQuestions?[...test.questions].sort(()=>Math.random()-.5):test.questions;
+    const questions=shuffleOptions?ordered.map(q=>q.type==='choice'?shufOpts(q):q):ordered;
     const attemptId=G.id(),key=test.temp?test.id+'::'+attemptId:test.id;
     startRecord({version:1,key,attemptId,test:copy(test),questions:copy(questions),answers:{},papers:{},extraPages:[],left:(test.minutes||0)*60,currentQuestion:questions[0]?.id||'',updatedAt:Date.now(),status:'in-progress'});
   }
@@ -196,9 +214,9 @@ function navigation(){
     };
     root.CermatFolio.mount(document.getElementById('app'),{
       math:true,record:active,items,initial:active.overviewQuestion||active.currentQuestion,
-      subtitle:(active.kind==='topic-practice'||cur.temp?'Procvičování':'Matematika')+' · '+items.length+' '+(items.length===1?'úloha':items.length<5?'úlohy':'úloh')+' · '+tpts({...cur,questions:qs})+' b.',
+      subtitle:(active.kind==='topic-practice'||cur.temp?'Procvičování':'Matematika')+' · '+(cur.officialTaskCount||items.length)+' úloh · '+tpts({...cur,questions:qs})+' b.',
       answered:({q,id,page})=>q.type==='series'||q.stmts?.length?q.stmts.every((_,i)=>typeof ans[id]?.[i]==='boolean'):
-        q.type==='draw'?!!active.constructionReady?.[id]:q.type==='choice'?Number.isInteger(ans[id]):String(ans[id]??'').trim().length>0,
+        q.type==='manual'?q.parts.every((_,i)=>String(ans[id]?.[i]??'').trim()):q.type==='draw'?!!active.constructionReady?.[id]:q.type==='choice'?Number.isInteger(ans[id]):String(ans[id]??'').trim().length>0,
       target,position:(_,el)=>el.getBoundingClientRect().top,
       jump:item=>{jump(item.page.key,false);const el=target(item);if(el&&!el.matches('.exam-page'))el.scrollIntoView({block:'center',behavior:'instant'});},
       save:()=>capture(),exit:id=>{go(id==='history'?'history':'home');if(id!=='history')document.getElementById(id)?.scrollIntoView();}
@@ -235,13 +253,36 @@ function navigation(){
     const page=editor?.pages.get(key);if(!page)return;page.state.height+=350;page.height=page.state.height;page.svg.closest('.paper-surface').style.aspectRatio='1000/'+page.state.height;page.svg.querySelectorAll('rect[height]').forEach(rect=>{if(rect.parentElement===page.svg)rect.setAttribute('height',page.state.height);});editor.applyView(page);capture();
   }
   function resultDetail(row,index){
+    if(officialReview(row.q)){
+      const q=row.q, key=officialPdfLinks(q.source,q.source?.answerKeyPage);
+      const answered=q.type==='manual' ? q.parts.map((part,i)=>`<p><strong>${e(part)}</strong> · ${e(row.a?.[i]||'Bez odpovědi')}</p>`).join('') :
+        q.type==='draw' ? paperSvg(pageDefinitions([q],active)[0],true) : `<p>Tvoje odpověď <strong>${e(row.a||'Bez odpovědi')}</strong></p>`;
+      const options=Array.from({length:row.m+1},(_,n)=>`<option value="${n}" ${!row.pend&&row.g===n?'selected':''}>${n} / ${row.m} b.</option>`).join('');
+      return `${answered}<div class="row">${key}<label>Body podle klíče <select aria-label="Body za úlohu ${e(q.no)}" onchange="CermatUpgrade.setManualPoints(${index},this.value)"><option value="" disabled ${row.pend?'selected':''}>Vyber body</option>${options}</select></label></div>${q.sol?`<details class="solution-disclosure"><summary>Vzorové řešení</summary>${cleanSvg(q.sol)}</details>`:''}`;
+    }
     if(row.q.type!=='draw')return legacy.det(row,index);
     const definition=pageDefinitions([row.q],active)[0];
     return `<div class="construction-result">${paperSvg(definition,true)}<details class="solution-disclosure"><summary>Vzorové řešení a oficiální podklad</summary>${cleanSvg(row.q.sol)||'<p>U této úlohy není obrázkové řešení dostupné.</p>'}</details>${row.pend?`<p>Porovnej svoji konstrukci se vzorem. Její body potvrzuješ sám.</p><div class="row"><button class="p" onclick="selfJ(${index},1)">Mám správně</button><button onclick="selfJ(${index},0)">Mám špatně</button></div>`:`<p class="${row.g?'ok':'bad'}">${row.g?'Správně':'Špatně'} · ${row.g}/${row.m} bodů · vlastní hodnocení</p><button onclick="selfJ(${index},${row.g?0:1})">Změnit vlastní hodnocení</button>`}</div>`;
   }
+  function setManualPoints(index,value){
+    const row=res?.rows[index], points=Number(value);
+    if(value===''||!row||!officialReview(row.q)||!Number.isInteger(points)||points<0||points>row.m)return;
+    row.g=points;row.pend=false;row.manual=true;
+    res.got=res.rows.reduce((count,item)=>count+item.g,0);
+    res.pct=res.tot?Math.round(100*res.got/res.tot):0;
+    if(!cur.temp&&!res.rows.some(item=>item.pend)){
+      const before=stats[cur.id]||{best:0};
+      stats[cur.id]={last:res.pct,best:Math.max(before.best,res.pct)};
+      save();
+    }
+    active.result=active.kind==='topic-practice'?root.CermatTopics.packResult(res):copy(res);
+    active.updatedAt=Date.now();
+    store.complete(active);
+    const scroll=window.scrollY;render();window.scrollTo(0,scroll);
+  }
   function resultView(){
     const pending=res.rows.filter(row=>row.pend).length,wrong=res.rows.filter(row=>row.g<row.m);
-    let html=`<div class="result-heading"><span class="editorial-label">${e(cur.title)}</span><h1>${pending?'Průběžný výsledek':'Výsledek testu'}</h1></div><div class="card result-score"><div class="big ${res.pct>=50?'ok':'bad'}">${res.pct} %</div><div><strong>${res.got} z ${res.tot} bodů</strong><p class="mut">${pending?`${pending} konstrukční úlohy ještě čekají na tvoje porovnání se vzorem. Body nejsou konečné.`:'Vyhodnoceny jsou finální odpovědi. Pracovní poznámky zůstávají uložené.'}</p></div></div>`;
+    let html=`<div class="result-heading"><span class="editorial-label">${e(cur.title)}</span><h1>${pending?'Průběžný výsledek':'Výsledek testu'}</h1></div><div class="card result-score"><div class="big ${res.pct>=50?'ok':'bad'}">${res.pct} %</div><div><strong>${res.got} z ${res.tot} bodů</strong><p class="mut">${pending?`Úlohy ke kontrole podle oficiálního klíče: ${pending}. Výsledek se po doplnění bodů přepočítá.`:'Vyhodnoceny jsou finální odpovědi. Pracovní poznámky zůstávají uložené.'}</p></div></div>`;
     html+=res.rows.map((row,index)=>`<article class="card answer-review"><div class="review-heading"><h2>Úloha ${e(questionLabel(row.q,index))}</h2><span>${row.pend?'?':row.g}/${row.m} b.</span></div>${practiceSourceMarkup([row.q])}${row.q.type!=='draw'?(row.q.svg?`<details class="result-source"><summary>Původní zadání</summary>${cleanSvg(row.q.svg)}</details>`:`<p class="review-question">${e(row.q.text)}</p>`):''}${det(row,index)}${row.g<row.m&&!row.pend&&row.q.hint?`<details class="paper-hint"><summary>Nápověda</summary><p>${e(row.q.hint)}</p></details>`:''}</article>`).join('');
     html+=active?.kind==='topic-practice'?root.CermatPractice.resultActions(active):`<div class="row"><button class="p" onclick="startT(cur)">Zkusit znovu</button>${wrong.length?`<button onclick="retryW()">Procvičit jen chyby (${wrong.length})</button>`:''}<button onclick="go('home')">Zpět na testy</button><button onclick="go('history')">Historie pokusů</button></div>`;
     if(active?.papers){const pages=pageDefinitions(qs,active);html+=`<details class="saved-paper-review"><summary>Otevřít celý uložený pracovní papír</summary><div class="exam-paper-stack">${pages.map(page=>`<section class="exam-page"><h2>${page.blank?'Pracovní list '+page.number:'Úloha '+page.questions.map(q=>questionLabel(q)).join(', ')}</h2>${practiceSourceMarkup(page.questions)}${paperSvg(page,true)}</section>`).join('')}</div></details>`;}
@@ -254,7 +295,7 @@ function navigation(){
       const rows=qs.map(q=>{const a=ans[q.id],[g,m]=grade(q,a);return{q,a,g,m,pend:q.type==='draw',auto:0,msg:''};});
       const got=rows.reduce((n,r)=>n+r.g,0),tot=rows.reduce((n,r)=>n+r.m,0);
       res={got,tot,pct:tot?Math.round(got/tot*100):0,rows,hints:hints.size,imgs:{}};view='result';
-    }else{try{checkDraw=()=>null;wp={};legacy.finish();}finally{checkDraw=originalCheck;}}
+    }else{try{checkDraw=()=>null;wp={};legacy.finish(id=>active.papers?.[id]?.objects?.length>0);}finally{checkDraw=originalCheck;}}
     active.answers=copy(ans);active.result=active.kind==='topic-practice'?root.CermatTopics.packResult(res):copy(res);active.status='completed';active.updatedAt=Date.now();active.left=left;
     store.complete(active).then(saved=>{if(!saved.saved)notify('Výsledek se nepodařilo uložit. Stáhni úplnou zálohu, než stránku zavřeš.');});render();
   }
@@ -351,5 +392,5 @@ function navigation(){
     eventHandlers();
     store.ready.then(()=>{if(view==='home'||view==='history')render();});
   }
-  root.CermatUpgrade={install,get store(){return store;},get active(){return active;},get editor(){return editor;},get settings(){return settings;},pageDefinitions,officialYear,selectFact,capture,jump,addBlank,downloadBackup,openHistory,toggleMenu:button=>{const open=button.closest('.topnav').classList.toggle('menu-open');button.setAttribute('aria-expanded',String(open));},resume:async key=>{await store.ready;const record=store.records.get(key);if(record)startRecord(record,true);},nextFact:()=>{fact=selectFact();const section=document.querySelector('.fact-editorial');if(section)section.outerHTML=factMarkup();},confirmFinish:()=>{const dialog=document.getElementById('finish-dialog');if(dialog?.showModal)dialog.showModal();else finish();}};
+  root.CermatUpgrade={install,get store(){return store;},get active(){return active;},get editor(){return editor;},get settings(){return settings;},pageDefinitions,officialYear,selectFact,setManualPoints,capture,jump,addBlank,downloadBackup,openHistory,toggleMenu:button=>{const open=button.closest('.topnav').classList.toggle('menu-open');button.setAttribute('aria-expanded',String(open));},resume:async key=>{await store.ready;const record=store.records.get(key);if(record)startRecord(record,true);},nextFact:()=>{fact=selectFact();const section=document.querySelector('.fact-editorial');if(section)section.outerHTML=factMarkup();},confirmFinish:()=>{const dialog=document.getElementById('finish-dialog');if(dialog?.showModal)dialog.showModal();else finish();}};
 })(window);

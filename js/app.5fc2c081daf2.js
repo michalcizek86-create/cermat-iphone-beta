@@ -61,7 +61,7 @@ function sameAns(q,a,alt){a=String(a).replace(/^\s*[xy]\s*=\s*/i,'');if(norm(a)=
  let ok=true,any=false;for(const[p,r]of[[1.3,.7],[2.1,-1.4],[-.6,3.2]]){const u=algv(a,p,r),v=algv(alt,p,r);if(isNaN(u)||isNaN(v)){ok=false;break}any=true;if(Math.abs(u-v)>1e-7*Math.max(1,Math.abs(v))){ok=false;break}}
  return ok&&any}
 function weakTopics(){const t=stats.__tp||{};return Object.entries(t).filter(([k,v])=>v[1]>=2&&v[0]/v[1]<.75).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(x=>x[0])}
-function startWeak(){const wk=weakTopics();if(!wk.length)return;const pool=[];tests.forEach(t=>t.questions.forEach(q=>{if(q.type!=='draw'&&wk.includes(topicOf(q)))pool.push(q)}));
+function startWeak(){const wk=weakTopics();if(!wk.length)return;const pool=[];tests.forEach(t=>t.questions.forEach(q=>{if(q.type!=='draw'&&q.type!=='manual'&&wk.includes(topicOf(q)))pool.push(q)}));
  if(!pool.length)return;startT({id:'weak',title:'Slabá místa: '+wk.slice(0,3).join(', '),minutes:0,shuffle:false,temp:true,questions:pool.sort(()=>Math.random()-.5).slice(0,12).map(q=>Object.assign({},q,{no:''}))})}
 function overview(){const tp=stats.__tp||{},ks=Object.keys(tp).filter(k=>tp[k][1]>0).sort((a,b)=>tp[a][0]/tp[a][1]-tp[b][0]/tp[b][1]);
  const st=stats.__st||{n:0,last:''},dy=stats.__day||{d:'',n:0},today=dk(new Date()),n=dy.d===today?dy.n:0,sk=(st.last===today||st.last===dk(new Date(Date.now()-864e5)))?st.n:0;
@@ -130,7 +130,7 @@ function snap(why){
 function openSnaps(){idbGet('cermat-student-stats-snapshots').then(a=>{snapCache=a||[];go('snaps')}).catch(()=>{snapCache=[];go('snaps')})}
 function snapsV(){return `<header class="sethd"><button onclick="go('settings')">‹ Zpět</button><h1>Zálohy</h1></header><p class="mut">Zálohy statistik v tomto zařízení. Odpovědi a kresby mají vlastní uložené pokusy.</p>`+(snapCache.length?snapCache.map((s,i)=>`<div class="card"><div class="row sp"><div><h2>${new Date(s.ts).toLocaleString('cs-CZ')}</h2><span class="mut">${esc(s.why||'záloha')}</span></div><button onclick="restoreSnap(${i},this)">Obnovit</button></div></div>`).join(''):`<div class="card"><p class="mut" style="margin:0">Zatím žádné zálohy.</p></div>`)}
 function restoreSnap(i,b){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Opravdu? Klepni znovu';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Obnovit'}},3000);return}const s=snapCache[i];if(!s)return;snap('Před obnovou ze zálohy');stats=JSON.parse(JSON.stringify(s.stats));save();go('home')}
-function shufOpts(q){const fx=/^(jiný|jiná|jiné|větší než|menší než)/i,ix=q.options.map((o,i)=>i),mv=ix.filter(i=>!fx.test(q.options[i])).sort(()=>Math.random()-.5),fi=ix.filter(i=>fx.test(q.options[i])),od=[...mv,...fi];return Object.assign({},q,{options:od.map(i=>q.options[i]),correct:od.indexOf(q.correct)})}
+function shufOpts(q){if(q.fixedOptions)return q;const fx=/^(jiný|jiná|jiné|větší než|menší než)/i,ix=q.options.map((o,i)=>i),mv=ix.filter(i=>!fx.test(q.options[i])).sort(()=>Math.random()-.5),fi=ix.filter(i=>fx.test(q.options[i])),od=[...mv,...fi];return Object.assign({},q,{options:od.map(i=>q.options[i]),correct:od.indexOf(q.correct)})}
 
 function setV(){const p=getP(),z=p.z||0;
  return `<header class="sethd"><button onclick="go('home')">‹ Zpět</button><h1>Nastavení</h1></header>
@@ -160,7 +160,7 @@ document.addEventListener('click',e=>{document.querySelectorAll('.dd[open]').for
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',SHUF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 function tpts(t){return t.questions.reduce((a,q)=>a+(q.type==='series'?(q.officialScoring?q.officialScoring.max:q.stmts.length):(q.points||1)),0)}
 
-function mixPool(){const seen=new Set(),o=[];tests.forEach(t=>t.questions.forEach(q=>{if(/předchozí/i.test(q.text||''))return;const k=(q.text||'')+q.type;if(seen.has(k))return;seen.add(k);o.push(q)}));return o}
+function mixPool(){const seen=new Set(),o=[];tests.forEach(t=>t.questions.forEach(q=>{if(q.type==='manual'||/předchozí/i.test(q.text||''))return;const k=(q.text||'')+q.type;if(seen.has(k))return;seen.add(k);o.push(q)}));return o}
 function startMix(n){const pool=mixPool();if(!pool.length)return;const pick=pool.sort(()=>Math.random()-.5).slice(0,Math.min(n,pool.length));startT({id:'mix',title:'Náhodný mix',minutes:Math.max(10,Math.round(pick.length*1.2)),shuffle:false,temp:true,questions:pick.map(q=>Object.assign({},q,{no:''}))})}
 function randTest(){startMix(getP().mix||20)}
 function mixCard(){const n=getP().mix||20,minutes=Math.max(10,Math.round(n*1.2));return CermatUI.mix({meta:`Přibližně ${minutes} min`,actions:`<button class="p" onclick="startMix(${n})">Spustit ${n} úloh</button><button onclick="startMix(10)" aria-label="Spustit mix 10 úloh" title="Spustit mix 10 úloh">10</button><button onclick="startMix(30)" aria-label="Spustit mix 30 úloh" title="Spustit mix 30 úloh">30</button>`});}
@@ -184,21 +184,24 @@ function run(){return `<h1>${esc(cur.title)}</h1>${cur.sheet?'<p class="mut">Zad
  const mx=q.type==='series'?(q.officialScoring?q.officialScoring.max:q.stmts.length):q.points;
  return `<div class="card"><h2>${i+1}. ${esc(q.text)} <span class="mut">(${mx} b.)</span></h2>${b}${tools(q)}</div>`}).join('')+`<button class="p" onclick="finish()">Odevzdat test</button>`}
 const norm=s=>String(s).toLowerCase().replace(/[−–]/g,'-').replace(/\s+/g,'').replace(',','.');
+function officialReview(q){return q.type==='manual'||!!(cur?.auditVersion&&q.reviewOfficial)}
 function grade(q,a){
+ if(officialReview(q))return[0,q.points];
  if(q.type==='series'&&q.officialScoring){const r=a||[],n=q.stmts.reduce((v,s,k)=>v+(r[k]===s.a?1:0),0);return[q.officialScoring.points[n]||0,q.officialScoring.max]}
  if(q.type==='draw')return[0,q.points];
  if(q.type==='series'){const r=a||[];let g=0;q.stmts.forEach((s,k)=>{if(r[k]===s.a)g++});return[g,q.stmts.length]}
  let ok=false;if(a!==undefined&&a!==''){ok=q.type==='choice'?a===q.correct:String(q.correct).split('|').some(x=>sameAns(q,a,x))}
  return[ok?q.points:0,q.points]}
-function finish(){clearInterval(timerId);let got=0,tot=0;const imgs={};for(const id in wp){const P=wp[id];if(P&&P.strokes.length&&P.cv.width)imgs[id]=P.cv.toDataURL('image/png')}
- const rows=qs.map(q=>{const a=ans[q.id];let[g,m]=grade(q,a),pend=q.type==='draw',auto=0,msg='';
+function finish(hasWorking=()=>false){clearInterval(timerId);let got=0,tot=0;const imgs={};for(const id in wp){const P=wp[id];if(P&&P.strokes.length&&P.cv.width)imgs[id]=P.cv.toDataURL('image/png')}
+ const rows=qs.map(q=>{const a=ans[q.id],answered=Array.isArray(a)?a.some(x=>String(x??'').trim()):String(a??'').trim();let[g,m]=grade(q,a),pend=q.type==='draw'||officialReview(q)&&(answered||hasWorking(q.id)),auto=0,msg='';
+  pend=!!pend;
   if(pend&&getP().auto!==false){const P=wp[q.id],r=checkDraw(q,P?P.strokes:[],strMult());if(r){pend=false;auto=1;msg=r.msg;g=r.ok?q.points:0}}
   got+=g;tot+=m;return{q,a,g,m,pend,auto,msg}});
  const pct=tot?Math.round(got/tot*100):0;
  {const tp=stats.__tp=stats.__tp||{};let an=0;rows.forEach(r=>{if(r.pend)return;const k=topicOf(r.q),v=tp[k]=tp[k]||[0,0];v[1]++;if(r.g===r.m)v[0]++;if(v[1]>30){v[0]*=.8;v[1]*=.8}if(r.a!==undefined&&r.a!==''&&!(Array.isArray(r.a)&&!r.a.length))an++});
   const today=dk(new Date()),yd=dk(new Date(Date.now()-864e5)),st=stats.__st=stats.__st||{n:0,last:''};if(st.last!==today){st.n=st.last===yd?st.n+1:1;st.last=today}
   const dy=stats.__day=stats.__day||{d:'',n:0};if(dy.d!==today){dy.d=today;dy.n=0}dy.n+=an;save()}
- if(!cur.temp){const s=stats[cur.id]||{best:0};stats[cur.id]={last:pct,best:Math.max(s.best,pct)};save()}
+ if(!cur.temp&&(!cur.auditVersion||!rows.some(r=>r.pend))){const s=stats[cur.id]||{best:0};stats[cur.id]={last:pct,best:Math.max(s.best,pct)};save()}
  res={got,tot,pct,rows,hints:hints.size,imgs};view='result';render()}
 function det0(r){const q=r.q,a=r.a;
  if(q.type==='series')return q.stmts.map((s,k)=>{const o=(a||[])[k]===s.a;return `<div class="${o?'ok':'bad'}">${o?'✓':'✗'} ${esc(s.t)} — správně: <b>${s.a?'ANO':'NE'}</b>${(a||[])[k]===undefined?' (bez odpovědi)':''}</div>`}).join('');
@@ -309,7 +312,7 @@ function mkPaper(p){
 // and referenced by ID so it is not copied into progress or browser storage.
 function cermatAsset(value){return typeof value==='string'&&value.startsWith('cermat-asset:')?CERMAT_IMAGES[value.slice(13)]||'':value}
 
-tests=CERMAT_STUDENT_TESTS;
+tests=CermatMathAudit.integrate(CERMAT_STUDENT_TESTS);
 CermatUpgrade.install();
 applyPrefs();
 render();

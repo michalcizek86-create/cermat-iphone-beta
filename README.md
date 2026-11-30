@@ -1,8 +1,10 @@
-# Odraz Studovna · Matematika a čeština pro 9. třídu
+# Odraz · Matematika a čeština pro 9. třídu
 
 [Otevřít aplikaci](https://michalcizek86-create.github.io/cermat-iphone-beta/)
 
 Žákovská verze spojuje denní plán, krátké tréninky a zajímavosti s archivem CERMATu. V archivu jsou oficiální termíny, náhodný mix, procvičování podle témat a pracovní papír. Odpovědi, výsledky a kresby se ukládají v aktuálním profilu prohlížeče. Nový profil začíná bez rozepsaných testů a výsledků.
+
+Archiv obsahuje 40 matematických a 40 českých zadání. U úloh, které vyžadují posouzení postupu, se body doplňují podle připojeného oficiálního klíče. Přehled ověřených zdrojů je v souboru `ARCHIVE_AUDIT.json`.
 
 ## iPhone a offline použití
 

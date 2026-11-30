@@ -1,6 +1,6 @@
 {
-  "name": "Cermat testy – matematika a čeština",
-  "short_name": "Cermat testy",
+  "name": "Odraz",
+  "short_name": "Odraz",
   "description": "Matematika a český jazyk k přijímacím zkouškám pro 9. třídu.",
   "lang": "cs",
   "start_url": "./index.html",
