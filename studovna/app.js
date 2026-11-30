@@ -235,7 +235,8 @@ function home() {
         ${countdown?`<span>${icon('calendar')} ${countdown}</span>`:''}
       </div>
     </div>
-    <div class="hero-art" aria-hidden="true"><img src="./assets/mathematical-notes.a4373d3a2a88.webp" alt="" fetchpriority="high"></div>
+    <div class="hero-art"><img src="./studovna/editorial/odraz-worksheet.webp" width="1296" height="729"
+      alt="Odraz. Pod zadáním „Najdi x.“ je zakroužkované x s ručně dopsaným „Tady je.“" decoding="async"></div>
   </header>
   <div class="home-grid">
     <div class="home-main">

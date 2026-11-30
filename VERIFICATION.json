@@ -1,6 +1,6 @@
 {
   "edition": "student",
-  "release": "7689c3d4892b8e83",
+  "release": "7136c2701a559680",
   "baseline": "ef8c3c4f373c8d1619d839963cc0d266c0ca9b60",
   "officialExams": 40,
   "bundledPracticeSets": 6,
@@ -8,7 +8,7 @@
   "artwork": 719,
   "browserDataIncluded": false,
   "design": "shared academic notebook components for both subjects",
-  "offlineResources": 309,
+  "offlineResources": 310,
   "subjects": {
     "math": {
       "officialExams": 40,
