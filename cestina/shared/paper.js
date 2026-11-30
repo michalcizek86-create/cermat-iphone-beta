@@ -56,8 +56,10 @@ export class PaperRenderer {
     canvas.setAttribute('aria-label', 'Originální zadání, strana ' + pageNumber);
     overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
     if(element.hasAttribute('data-clip-top')){
-      const top=Number(element.dataset.clipTop),span=Number(element.dataset.clipBottom)-top;
+      const top=Number(element.dataset.clipTop),sourceHeight=Number(element.dataset.clipBottom)-top;
+      const span=Number(element.dataset.workHeight)||sourceHeight;
       element.style.overflow='hidden';
+      canvas.style.height=(100*sourceHeight/span)+'%';
       overlay.style.top=(-100*top/span)+'%';overlay.style.height=(100*height/span)+'%';
     }
     if (annotation) {

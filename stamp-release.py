@@ -38,13 +38,15 @@ for path in [update_script, *study_files, *embedded]:
         files.append(path)
 
 subject_pages = {"./matematika.html": "./", "./cestina/index.html": "../"}
-math_runtime = [path for path in files if path.startswith(("./js/app.", "./js/study-upgrade.", "./js/topic-practice."))]
+math_runtime = [path for path in files if path.startswith(("./js/app.", "./js/study-upgrade.", "./js/topic-practice.", "./js/practice-ui."))]
 math_runtime.append("./subjects/math-audit.js")
 for name, prefix in subject_pages.items():
     page = root / name
     html = page.read_text(encoding="utf-8")
     for path in embedded + (math_runtime if name == "./matematika.html" else []):
         html = asset_stamp(html, prefix + path[2:], digest((root / path).read_bytes()))
+    if name == "./cestina/index.html":
+        html = asset_stamp(html, "./app.js", digest((root / "cestina/app.js").read_bytes()))
     page.write_text(html, encoding="utf-8")
 hashes = {path: digest((root / path).read_bytes()) for path in files if path != "./index.html"}
 shell_html = shell.read_text(encoding="utf-8")

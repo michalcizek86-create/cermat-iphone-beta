@@ -185,12 +185,28 @@ function run(){return `<h1>${esc(cur.title)}</h1>${cur.sheet?'<p class="mut">Zad
  return `<div class="card"><h2>${i+1}. ${esc(q.text)} <span class="mut">(${mx} b.)</span></h2>${b}${tools(q)}</div>`}).join('')+`<button class="p" onclick="finish()">Odevzdat test</button>`}
 const norm=s=>String(s).toLowerCase().replace(/[−–]/g,'-').replace(/\s+/g,'').replace(',','.');
 function officialReview(q){return q.type==='manual'||!!(cur?.auditVersion&&q.reviewOfficial)}
+// These printed fractions were flattened by the PDF extractor. Keep the
+// source data and saved fingerprints intact and normalize at grading time.
+const verifiedFractionKeys = new Map([
+ ['M9PID15C0T01:2.1',['23','2/3']],
+ ['M9PID15C0T01:2.2',['-59','-5/9']],
+ ['M9PID15C0T01:2.3',['38','3/8']],
+ ['M9PID16C0T01:1',['38','3/8']],
+ ['M9PID16C0T01:3.1',['49','4/9']],
+ ['M9PID16C0T01:3.2',['-14','-1/4']],
+ ['M9PBD24C0T02:3.1',['-109','-10/9']],
+ ['M9PBD24C0T02:3.2',['-709','-70/9']],
+]);
+function shortKey(q){
+ const fix=verifiedFractionKeys.get(q.source?.testCode+':'+q.source?.taskNumber);
+ return fix&&q.correct===fix[0]?fix[1]:String(q.correct);
+}
 function grade(q,a){
  if(officialReview(q))return[0,q.points];
  if(q.type==='series'&&q.officialScoring){const r=a||[],n=q.stmts.reduce((v,s,k)=>v+(r[k]===s.a?1:0),0);return[q.officialScoring.points[n]||0,q.officialScoring.max]}
  if(q.type==='draw')return[0,q.points];
  if(q.type==='series'){const r=a||[];let g=0;q.stmts.forEach((s,k)=>{if(r[k]===s.a)g++});return[g,q.stmts.length]}
- let ok=false;if(a!==undefined&&a!==''){ok=q.type==='choice'?a===q.correct:String(q.correct).split('|').some(x=>sameAns(q,a,x))}
+ let ok=false;if(a!==undefined&&a!==''){ok=q.type==='choice'?a===q.correct:shortKey(q).split('|').some(x=>sameAns(q,a,x))}
  return[ok?q.points:0,q.points]}
 function finish(hasWorking=()=>false){clearInterval(timerId);let got=0,tot=0;const imgs={};for(const id in wp){const P=wp[id];if(P&&P.strokes.length&&P.cv.width)imgs[id]=P.cv.toDataURL('image/png')}
  const rows=qs.map(q=>{const a=ans[q.id],answered=Array.isArray(a)?a.some(x=>String(x??'').trim()):String(a??'').trim();let[g,m]=grade(q,a),pend=q.type==='draw'||officialReview(q)&&(answered||hasWorking(q.id)),auto=0,msg='';
@@ -206,7 +222,7 @@ function finish(hasWorking=()=>false){clearInterval(timerId);let got=0,tot=0;con
 function det0(r){const q=r.q,a=r.a;
  if(q.type==='series')return q.stmts.map((s,k)=>{const o=(a||[])[k]===s.a;return `<div class="${o?'ok':'bad'}">${o?'✓':'✗'} ${esc(s.t)} — správně: <b>${s.a?'ANO':'NE'}</b>${(a||[])[k]===undefined?' (bez odpovědi)':''}</div>`}).join('');
  const mine=a===undefined||a===''?'— bez odpovědi —':q.type==='choice'?L[a]+') '+esc(q.options[a]):esc(a);
- const good=q.type==='choice'?L[q.correct]+') '+esc(q.options[q.correct]):esc(String(q.correct).split('|').join(' / '));
+ const good=q.type==='choice'?L[q.correct]+') '+esc(q.options[q.correct]):esc(shortKey(q).split('|').join(' / '));
  return `<div class="${r.g?'ok':'bad'}">${r.g?'✓ Správně':'✗ Špatně'} — tvoje odpověď: ${mine}</div>${r.g?'':`<div>Správně: <b>${good}</b></div>`}`}
 function result(){const w=res.rows.filter(r=>r.g<r.m);return `<h1>Výsledek</h1><div class="card"><div class="big ${res.pct>=50?'ok':'bad'}">${res.pct} %</div><div class="mut">${res.got} z ${res.tot} bodů</div></div>`+
 res.rows.map((r,i)=>`<div class="card"><h2>${esc(r.q.no||String(i+1))}. ${esc(r.q.text)} <span class="mut">(${r.pend?'?':r.g}/${r.m} b.)</span></h2>${det(r,i)}${r.g<r.m&&!r.pend&&r.q.hint?'<div class="hintbox" style="margin-top:10px"><b>Nápověda:</b> '+esc(r.q.hint)+'</div>':''}</div>`).join('')+

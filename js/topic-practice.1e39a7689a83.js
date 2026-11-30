@@ -17,6 +17,42 @@
     return(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')+'-'+text.length;
   }
   const sourceKey=q=>q.source?.testCode&&q.source?.taskNumber?q.source.testCode+':'+q.source.taskNumber:'';
+  // Pixel coordinates on the archived artwork, verified against the printed questions.
+  const isolatedArtwork = new Map([
+    ['M9PID15C0T01:2.1', {asset:'265ded2b2783a3a1f47cb767', bands:[[27,62],[65,210],[500,535]], tags:['fractions']}],
+    ['M9PID15C0T01:2.2', {asset:'265ded2b2783a3a1f47cb767', bands:[[27,62],[210,360],[500,535]], tags:['fractions','powers']}],
+    ['M9PID15C0T01:2.3', {asset:'265ded2b2783a3a1f47cb767', bands:[[27,62],[360,500],[500,535]], tags:['fractions','powers']}],
+    ['M9PAD26C0T01:15.1', {asset:'25f4fc88b782eb927827b8d6', bands:[[0,452],[518,566]]}],
+    ['M9PAD26C0T01:15.2', {asset:'25f4fc88b782eb927827b8d6', bands:[[0,452],[566,610]]}],
+    ['M9PAD26C0T01:15.3', {asset:'25f4fc88b782eb927827b8d6', bands:[[0,452],[610,690]]}],
+  ]);
+  function isolatedImage(question, spec) {
+    if (question.svg !== 'cermat-asset:'+spec.asset || typeof CERMAT_IMAGES === 'undefined') return null;
+    const source = CERMAT_IMAGES[spec.asset];
+    const image = source?.match(/<image\b[^>]+\/>/)?.[0];
+    const width = Number(image?.match(/\bwidth="(\d+)"/)?.[1]);
+    const height = Number(image?.match(/\bheight="(\d+)"/)?.[1]);
+    if (!width || !height || spec.bands.some(([top,bottom])=>top<0 || bottom>height || bottom<=top)) return null;
+    const key = 'practice-'+spec.asset+'-'+question.no.replace('.','-');
+    if (!CERMAT_IMAGES[key]) {
+      let y = 0;
+      const strips = spec.bands.map(([top,bottom])=>{
+        const length = bottom-top;
+        const strip = `<svg x="0" y="${y}" width="${width}" height="${length}" viewBox="0 ${top} ${width} ${length}" overflow="hidden">${image}</svg>`;
+        y += length;
+        return strip;
+      }).join('');
+      CERMAT_IMAGES[key] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${y}" role="img"><title>Samostatné zadání podúlohy</title>${strips}</svg>`;
+    }
+    return 'cermat-asset:'+key;
+  }
+  function containsSibling(question) {
+    const number = question.no || question.source?.taskNumber;
+    if (!number) return false;
+    const parent = String(number).split('.')[0];
+    return [...String(question.text||'').matchAll(/^\s*(\d+\.\d+)(?:[ \t]|$)/gm)]
+      .some(([,child])=>child.startsWith(parent+'.') && child!==number);
+  }
   const refKey=r=>r.examId+'\u001f'+r.questionId;
   const validTags=tags=>[...new Set((Array.isArray(tags)?tags:[]).filter(t=>topicCategory.has(t)))];
   const categoriesOf=tags=>[...new Set(tags.map(t=>topicCategory.get(t)).filter(Boolean))];
@@ -25,16 +61,25 @@
     constructor(curated=[]){this.curated=new Map(curated.filter(x=>x.questionId||x.fingerprint).map(x=>[x.questionId||x.fingerprint,x]));this.overrides={};this.entries=[];this.byRef=new Map();this.byFingerprint=new Map();this.bySource=new Map();}
     refresh(tests){
       this.entries=[];this.byRef.clear();this.byFingerprint.clear();this.bySource.clear();
-      for(const exam of tests)for(const question of exam.questions||[]){
+      for(const exam of tests){
+        const questions = exam.questions || [];
+        const uses = new Map();
+        for (const q of questions) if(q.svg) uses.set(q.svg,(uses.get(q.svg)||0)+1);
+        for(const question of questions){
         const fp=fingerprint(question),source=sourceKey(question),identity=source||fp,ref={examId:exam.id,questionId:question.id,fingerprint:fp,sourceId:source,examTitle:exam.title};
         const curated=this.curated.get(question.id)||this.curated.get(fp),override=this.overrides[identity];
-        const fallback=metadataTags[question.topic],data=override||curated||(fallback?{tags:fallback,review:false,reason:'Původní tematický štítek: '+question.topic}:{tags:[],review:true,reason:'Téma dosud nebylo ověřeno.'});
+        const spec=isolatedArtwork.get(source);
+        const practiceSvg=spec?isolatedImage(question,spec):null;
+        const standalone=Boolean(practiceSvg) || !((uses.get(question.svg)||0)>1 || containsSibling(question) ||
+            question.parts?.length>1 || question.stmts?.length>1 || question.atomicNumbers?.length>1);
+        const fallback=metadataTags[question.topic],data=override||curated||(practiceSvg&&spec.tags?{tags:spec.tags,review:false,reason:'Ověřený samostatný výřez.'}:null)||(fallback?{tags:fallback,review:false,reason:'Původní tematický štítek: '+question.topic}:{tags:[],review:true,reason:'Téma dosud nebylo ověřeno.'});
         const changed=data.fingerprint&&data.fingerprint!==fp;
         const tags=changed?[]:validTags(data.tags),review=changed||data.review===true||(!tags.length&&!data.excluded);
-        const entry={key:refKey(ref),identity,ref,exam,question,tags,categories:categoriesOf(tags),review,subtopicReview:!!data.subtopicReview,excluded:!!data.excluded,reason:changed?'Zadání se od posledního tematického zařazení změnilo. Ověř jeho téma znovu.':data.reason||'',origin:override?'manual':curated?'reviewed':'metadata'};
+        const entry={key:refKey(ref),identity,ref,exam,question,tags,categories:categoriesOf(tags),review,subtopicReview:!!data.subtopicReview,excluded:!!data.excluded,standalone,practiceSvg,reason:changed?'Zadání se od posledního tematického zařazení změnilo. Ověř jeho téma znovu.':data.reason||'',origin:override?'manual':curated?'reviewed':'metadata'};
         this.entries.push(entry);this.byRef.set(entry.key,entry);
         if(!this.byFingerprint.has(fp))this.byFingerprint.set(fp,[]);this.byFingerprint.get(fp).push(entry);
         if(source){if(!this.bySource.has(source))this.bySource.set(source,[]);this.bySource.get(source).push(entry);}
+      }
       }
       return this;
     }
@@ -48,7 +93,7 @@
     pool(category,subtopics=[]){
       const chosen=validTags(subtopics).filter(t=>topicCategory.get(t)===category),seenSources=new Set(),seenContent=new Set();
       return this.entries.filter(entry=>{
-        if(entry.question.type==='manual'||entry.review||entry.excluded||!entry.categories.includes(category)||chosen.length&&!chosen.some(t=>entry.tags.includes(t)))return false;
+        if(!entry.standalone||entry.question.type==='manual'||entry.review||entry.excluded||!entry.categories.includes(category)||chosen.length&&(entry.subtopicReview||!chosen.some(t=>entry.tags.includes(t))))return false;
         if(seenContent.has(entry.ref.fingerprint)||entry.ref.sourceId&&seenSources.has(entry.ref.sourceId))return false;
         seenContent.add(entry.ref.fingerprint);if(entry.ref.sourceId)seenSources.add(entry.ref.sourceId);return true;
       });
@@ -70,7 +115,7 @@
     const c=CATEGORIES.find(c=>c.id===category);if(!c||!entries.length)throw new Error('Pro tento výběr nejsou dostupné ověřené úlohy.');
     const attemptId=id||'topic-'+now.toString(36)+'-'+Math.random().toString(36).slice(2,10),key='topic::'+attemptId;
     const questions=entries.map((entry,i)=>({...clone(entry.ref),slotId:'practice-'+i,tags:entry.tags.filter(t=>topicCategory.get(t)===category)}));
-    return{version:1,kind:'topic-practice',key,attemptId,test:{id:key,title:c.name+(mode==='mistakes'?' – oprava chyb':' – procvičování'),minutes:Math.max(10,Math.round(entries.length*1.2)),shuffle:false,temp:true,kind:'topic-practice'},practice:{category,subtopics:validTags(subtopics),requested,available,mode,createdAt:now},questions,answers:{},papers:{},extraPages:[],left:Math.max(10,Math.round(entries.length*1.2))*60,currentQuestion:questions[0].slotId,updatedAt:now,status:'in-progress'};
+    return{version:1,kind:'topic-practice',key,attemptId,test:{id:key,title:c.name+(mode==='mistakes'?' – oprava chyb':' – procvičování'),minutes:Math.max(10,Math.round(entries.length*1.2)),shuffle:false,temp:true,kind:'topic-practice'},practice:{category,subtopics:validTags(subtopics),requested,available,mode,isolated:true,createdAt:now},questions,answers:{},papers:{},extraPages:[],left:Math.max(10,Math.round(entries.length*1.2))*60,currentQuestion:questions[0].slotId,updatedAt:now,status:'in-progress'};
   }
   function validSession(record){
     if(record.kind!=='topic-practice')return true;
@@ -82,7 +127,14 @@
   }
   function hydrate(record,catalog){
     if(!validSession(record))throw new Error('Uložené procvičování má neplatný formát. Původní záznam zůstal zachován.');
-    const questions=record.questions.map((ref,index)=>{const entry=catalog.resolve(ref);if(!entry)throw new Error('Původní úloha '+ref.questionId+' není v dostupné databázi. Obnov ji ze zálohy; rozepsaná práce zůstala zachována.');return{...clone(entry.question),id:ref.slotId,practiceIndex:index+1,practiceSource:entry.exam.title};});
+    const questions=record.questions.map((ref,index)=>{const entry=catalog.resolve(ref);if(!entry)throw new Error('Původní úloha '+ref.questionId+' není v dostupné databázi. Obnov ji ze zálohy; rozepsaná práce zůstala zachována.');const q={...clone(entry.question),id:ref.slotId,practiceIndex:index+1,practiceSource:entry.exam?.title||ref.examTitle};
+      if(record.practice.isolated&&entry.practiceSvg){
+        q.svg=entry.practiceSvg;
+        q.text='Původní podúloha '+q.no;
+        // The last option in the 2026 import includes labels from the figure.
+        if(q.source?.testCode==='M9PAD26C0T01')q.options=q.options.map(option=>option.split('\n')[0].trim());
+      }
+      return q;});
     const bySlot=new Map(questions.map(q=>[q.id,q]));
     return{test:{...clone(record.test),questions},questions,result:record.result?{...clone(record.result),rows:record.result.rows.map(row=>{const q=bySlot.get(row.ref);if(!q)throw new Error('Výsledek odkazuje na nedostupnou úlohu.');return{...clone(row),q};})}:null};
   }

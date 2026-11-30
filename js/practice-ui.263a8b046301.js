@@ -44,7 +44,10 @@ function heading(title,back='home'){return root.CermatUI.heading({title,back:`<b
     if(!document.getElementById('practice-count'))return;readConfig();
     const pool=catalog.pool(category,config.subtopics),valid=Number.isInteger(config.count)&&config.count>=1&&config.count<=1000,n=Math.min(config.count,pool.length),output=document.getElementById('practice-availability');
     output.innerHTML=`<strong>${pool.length} ${plural(pool.length,'dostupná úloha','dostupné úlohy','dostupných úloh')}</strong><span>${!valid?'Zadej celé číslo od 1 do 1 000.':!pool.length?'Pro tento výběr zatím nejsou ověřené úlohy. Zkus jiná podtémata.':config.count>pool.length?'Požaduješ '+config.count+' '+plural(config.count,'úlohu','úlohy','úloh')+'. Test bude mít '+pool.length+' '+plural(pool.length,'úlohu','úlohy','úloh')+'. Další úlohy nedoplňujeme.':'Připravíme '+n+' '+plural(n,'náhodně vybranou úlohu','náhodně vybrané úlohy','náhodně vybraných úloh')+'.'}</span>`;
-    document.getElementById('practice-generate').disabled=!valid||!pool.length;
+    const button=document.getElementById('practice-generate');
+    button.disabled=!valid||!n;
+    button.textContent=button.disabled?'Spustit procvičování':n===1?'Spustit 1 úlohu':
+      `Spustit procvičování ${/^(4|6|7|16|17)/.test(String(n))?'se':'s'} ${n} úlohami`;
     document.querySelectorAll('[data-count]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.count)===config.count)));
   }
   async function generate(){
@@ -57,10 +60,12 @@ function heading(title,back='home'){return root.CermatUI.heading({title,back:`<b
     refresh();category=record.practice.category;config={subtopics:[...record.practice.subtopics],count:record.practice.requested};
     if(!mistakes){try{const pool=catalog.pool(category,config.subtopics),entries=T.choose(pool,config.count,record.questions);api.start(T.createSession(entries,{category,subtopics:config.subtopics,requested:config.count,available:pool.length}));}catch(error){api.notify(error.message);}return;}
     const wrong=new Set((record.result?.rows||[]).filter(r=>r.g<r.m&&!r.pend).map(r=>r.ref));
+    const eligible=new Set(catalog.pool(category,config.subtopics).map(entry=>entry.key));
     const entries=record.questions.filter(r=>wrong.has(r.slotId)).map(r=>catalog.resolve(r));
-    if(!entries.length){api.notify('Nejdřív zkontroluj konstrukce, nebo si vyber nové procvičování.');return;}
-    if(entries.some(x=>!x)){api.notify('Některá původní úloha chybí. Obnov ji ze zálohy; dosavadní práce zůstala zachována.');return;}
-    api.start(T.createSession(entries,{category,subtopics:config.subtopics,mode:'mistakes'}));
+    if(entries.some(entry=>!entry)){api.notify('Některá původní úloha chybí. Obnov ji ze zálohy.');return;}
+    const isolated=entries.filter(entry=>eligible.has(entry.key));
+    if(!isolated.length){api.notify('V tomto pokusu nejsou chyby ze samostatných úloh k novému procvičení.');return;}
+    api.start(T.createSession(isolated,{category,subtopics:config.subtopics,mode:'mistakes'}));
   }
 
 
