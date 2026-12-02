@@ -1,0 +1,52 @@
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("../assets/bitter-latin-ext.8c1f1559771d.woff2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bitter';
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("../assets/bitter-latin.0efe0fbe6068.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --display: "Bitter", "STIX Two Text", Georgia, serif;
+}
+
+.paperview,
+.study {
+  --display: "STIX Two Text", Georgia, serif;
+}
+
+:is(.hero-content, .page-intro, .archive-intro, .notebook-hero, .practice-heading, .result-heading, .sethd, .history-view) h1 {
+  font-weight: 800;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.25rem, 5.2vw, 4.25rem);
+  line-height: 1.09;
+  letter-spacing: -.035em;
+}
+
+.brand strong,
+.subject-card strong,
+:is(.section-head, .subject-section, .topic-group, .fact-feature, .fact-entry, .mini-test, .weekly, .review-card, .exam-card, .history, .empty, .exam-info) h2,
+.topic h3,
+.library-heading h2,
+.topic-home .sech h2,
+.unfinished .sech h2,
+.fact-editorial h2,
+.notebook-progress > h2,
+.notebook-mix h3,
+.exam-index-heading h3,
+.year-grid .year-card summary h4,
+.topic-card .topic-copy h3 {
+  font-weight: 700;
+}
