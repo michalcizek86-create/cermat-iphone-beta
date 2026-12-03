@@ -30,7 +30,7 @@ files = json.loads(re.search(r"^const FILES = (.*);$", source, re.M)[1])
 update_script = "./subjects/update.js"
 study_files = [f"./studovna/{name}" for name in (
     "app.js", "archive.js", "lessons.js", "math-paper.js", "motion.js", "style.css", "mark.svg",
-    "editorial/facts.js", "editorial/komensky.webp", "editorial/jungmann.webp", "editorial/odraz-worksheet.webp",
+    "editorial/facts.js", "editorial/komensky.webp", "editorial/jungmann.webp",
 )]
 typography = "./subjects/typography.css"
 embedded = ["./subjects/studovna.css", "./subjects/studovna.js", typography]

@@ -25,14 +25,8 @@
   --display: "STIX Two Text", Georgia, serif;
 }
 
-:is(.hero-content, .page-intro, .archive-intro, .notebook-hero, .practice-heading, .result-heading, .sethd, .history-view) h1 {
+:is(.page-intro, .archive-intro, .notebook-hero, .practice-heading, .result-heading, .sethd, .history-view) h1 {
   font-weight: 800;
-}
-
-.hero-content h1 {
-  font-size: clamp(2.25rem, 5.2vw, 4.25rem);
-  line-height: 1.09;
-  letter-spacing: -.035em;
 }
 
 .brand strong,

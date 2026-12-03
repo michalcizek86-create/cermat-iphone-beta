@@ -116,7 +116,7 @@ function paintChrome() {
   if (!el('top').children.length) {
     el('mobile').innerHTML=navLinks(true);
     el('top').innerHTML=`<div class="top-inner">
-      <button class="brand" type="button" data-go="home" aria-label="Odraz, můj plán"><img src="./studovna/mark.svg" width="39" height="43" alt=""><span><strong>Odraz</strong><small>Matematika a čeština · 9. třída</small></span></button>
+      <button class="brand" type="button" data-go="home" aria-label="Odraz, můj plán"><img src="./icons/odraz-96.png" width="40" height="40" alt=""><span><strong>Odraz</strong><small>Matematika a čeština · 9. třída</small></span></button>
       <nav class="top-nav" aria-label="Hlavní navigace">${navLinks()}</nav>
       <div class="top-actions">
         <button type="button" class="icon-btn top-facts" data-go="facts" aria-label="Zajímavosti" title="Zajímavosti">${icon('hint')}<span>Zajímavosti</span></button>
@@ -222,25 +222,21 @@ function home() {
   const days=examDays();
   const countdown=days===null?'':days>0?`Do zkoušky ${days} ${plural(days,'den','dny','dní')}`:days===0?'Zkouška dnes':'Termín zkoušky minul';
   const unfinished=state.active;
-  return `<header class="home-hero">
-    <div class="hero-content">
-      <p class="eyebrow">${dateLabel}</p>
-      <h1>${state.settings.name?`Ahoj, <em>${esc(state.settings.name)}.</em>`:'Tvůj studijní <em>plán.</em>'}</h1>
-      <p class="hero-lead">Oficiální testy CERMAT a krátké tréninky z matematiky a češtiny.</p>
-      <div class="hero-actions">
-        ${unfinished?buttons('Pokračovat','resume'):buttons('Spustit denní trénink','start','daily')}
-        <button type="button" class="text-button" data-go="official">Vybrat test</button>
-      </div>
-      <div class="hero-meta">${unfinished?`<span><strong>${esc(unfinished.title)}</strong> · Úloha ${unfinished.index+1} z ${unfinished.ids.length}</span>`:`<span>${icon('clock')} ${tasks(exerciseCount)} · přibližně ${goal} min</span>`}
-        ${countdown?`<span>${icon('calendar')} ${countdown}</span>`:''}
-      </div>
-    </div>
-    <div class="hero-art"><img src="./studovna/editorial/odraz-worksheet.webp" width="1296" height="729"
-      alt="Odraz. Pod zadáním „Najdi x.“ je zakroužkované x s ručně dopsaným „Tady je.“" decoding="async"></div>
+  return `<header class="home-heading">
+    <div><p class="eyebrow">${dateLabel}</p><h1>${state.settings.name?`Ahoj, <em>${esc(state.settings.name)}.</em>`:'Dnešní plán'}</h1></div>
+    ${countdown?`<p class="home-countdown">${icon('calendar')} ${countdown}</p>`:''}
   </header>
   <div class="home-grid">
     <div class="home-main">
-      ${unfinished?`<section class="mini-test daily-feature"><span class="subject-icon">${icon('target')}</span><div><h2>Denní trénink</h2><p>${tasks(exerciseCount)} z matematiky a češtiny · přibližně ${goal} min</p></div>${buttons('Spustit trénink','start','daily','button outline')}</section>`:''}
+      <section class="home-hero" aria-labelledby="home-next-title">
+        <p class="eyebrow">${unfinished?'Rozpracováno':'Matematika a čeština'}</p>
+        <h2 id="home-next-title">${unfinished?esc(unfinished.title):'Denní trénink'}</h2>
+        <p class="hero-meta">${unfinished?`Úloha ${unfinished.index+1} z ${unfinished.ids.length}`:`${tasks(exerciseCount)} · přibližně ${goal} min`}</p>
+        <div class="hero-actions">
+          ${unfinished?buttons('Pokračovat','resume')+buttons('Nový denní trénink','start','daily','text-button'):
+            buttons('Spustit denní trénink','start','daily')}
+        </div>
+      </section>
       <section class="subject-section"><div class="section-head"><h2>Procvičování podle témat</h2><button type="button" class="text-button" data-go="practice">Všechna témata</button></div>
       <div class="subject-grid">${subjectCard('math')}${subjectCard('czech')}</div></section>
       <section class="mini-test archive-feature"><span class="subject-icon">${icon('clipboard')}</span><div><h2>Oficiální testy CERMAT</h2><p>Původní zadání, časový limit a pracovní papír.</p></div><button type="button" class="button outline" data-go="official">Otevřít archiv</button></section>
