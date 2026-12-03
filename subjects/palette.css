@@ -1,33 +1,7 @@
-/* Odraz keeps ivory paper with light gray accents from the split O. */
+/* Apply the shared Odraz colors to the archive and workspace. */
 @media screen {
   :root {
     color-scheme: light;
-    --odraz-background: #f8f7f3;
-    --odraz-panel: #fffefa;
-    --odraz-raised: #f0efea;
-    --odraz-field: #fbfaf7;
-    --odraz-line: #d4d4d4;
-    --odraz-rule: #8a8a8a;
-    --odraz-text: #252525;
-    --odraz-secondary: #4b4c48;
-    --odraz-muted: #5d5e59;
-    --odraz-accent: #303030;
-    --odraz-accent-text: #252525;
-    --odraz-accent-line: #9b9b9b;
-    --odraz-selected: #eeeeee;
-    --odraz-selected-hover: #e2e2e2;
-    --odraz-primary: #e4e4e4;
-    --odraz-primary-hover: #d9d9d9;
-    --odraz-on-primary: #262626;
-    --odraz-success: #24523f;
-    --odraz-success-fill: #edf5ee;
-    --odraz-success-line: #8aab94;
-    --odraz-error: #833e35;
-    --odraz-error-fill: #fbefeb;
-    --odraz-error-line: #b3867b;
-    --odraz-shadow: rgb(0 0 0 / 10%);
-    --odraz-scrim: rgb(27 26 23 / 36%);
-
     --ground: var(--odraz-background);
     --paper: var(--odraz-panel);
     --surface: var(--odraz-raised);
@@ -66,7 +40,7 @@
   .notebook-mix .tc-act button.p,
   .ws-note .ws-note-actions .p {
     color: var(--odraz-on-primary);
-    border-color: var(--odraz-accent-line);
+    border-color: var(--odraz-primary);
     background-color: var(--odraz-primary);
   }
   .button.primary:not(:disabled):hover,
@@ -76,7 +50,7 @@
   .notebook-mix .tc-act button.p:hover:not(:disabled),
   .ws-note .ws-note-actions .p:hover:not(:disabled) {
     color: var(--odraz-on-primary);
-    border-color: var(--odraz-rule);
+    border-color: var(--odraz-primary-hover);
     background-color: var(--odraz-primary-hover);
   }
   .button.outline:not(:disabled):hover {

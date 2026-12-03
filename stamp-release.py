@@ -33,7 +33,7 @@ study_files = [f"./studovna/{name}" for name in (
     "editorial/facts.js", "editorial/komensky.webp", "editorial/jungmann.webp",
 )]
 style_files = [path for path in files if path.endswith(".css")]
-embedded = ["./subjects/studovna.js", "./subjects/studovna.css", "./subjects/typography.css", "./subjects/palette.css"]
+embedded = ["./subjects/studovna.js", "./subjects/studovna.css", "./subjects/typography.css", "./subjects/palette.css", "./subjects/odraz-colors.css"]
 for path in [update_script, *study_files, *embedded]:
     if path not in files:
         files.append(path)

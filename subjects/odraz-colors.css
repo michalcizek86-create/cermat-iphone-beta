@@ -1,0 +1,32 @@
+@media screen {
+  :root {
+    color-scheme: light;
+    --odraz-background: #fff;
+    --odraz-panel: #fff;
+    --odraz-raised: #f7f7f7;
+    --odraz-field: #fafafa;
+    --odraz-line: #d8d8d8;
+    --odraz-rule: #8a8a8a;
+    --odraz-text: #151515;
+    --odraz-secondary: #454545;
+    --odraz-muted: #606060;
+    --odraz-accent: #303030;
+    --odraz-accent-text: #151515;
+    --odraz-accent-line: #9b9b9b;
+    --odraz-selected: #f2f2f2;
+    --odraz-selected-hover: #e8e8e8;
+    --odraz-primary: #111;
+    --odraz-primary-hover: #292929;
+    --odraz-on-primary: #fff;
+    --odraz-success: #24523f;
+    --odraz-success-fill: #edf5ee;
+    --odraz-success-line: #8aab94;
+    --odraz-error: #833e35;
+    --odraz-error-fill: #fbefeb;
+    --odraz-error-line: #b3867b;
+    --odraz-shadow: rgb(0 0 0 / 10%);
+    --odraz-scrim: rgb(0 0 0 / 30%);
+  }
+
+  html[data-studovna] body { background: var(--odraz-background); }
+}

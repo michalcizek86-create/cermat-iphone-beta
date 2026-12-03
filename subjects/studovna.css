@@ -1,6 +1,3 @@
-html[data-studovna] body {
-  background: #f8f7f3 url('../assets/paper-grain.60a3ea610bc1.webp');
-}
 html[data-studovna] .homev .topnav { display: contents; }
 html[data-studovna] .homev .topnav .tn-in,
 html[data-studovna] .subject-switch,

@@ -11,6 +11,10 @@ const subjects = {
   math:{label:'Matematika',url:host.dataset.mathSrc},
   cz:{label:'Čeština',url:host.dataset.czSrc}
 };
+const archiveStyles = [
+  new URL('../subjects/palette.css?v=2b8869741bf6', import.meta.url),
+  new URL('../subjects/odraz-colors.css?v=3df64e80536d', import.meta.url)
+];
 const preference = 'cermat-selected-subject-v1';
 const frames = new Map();
 let selected = 'math';
@@ -75,6 +79,20 @@ function paint(signal=true) {
     const target = pendingTarget;
     pendingTarget = '';
     notify(active,{type:'ODRAZ_ARCHIVE_NAV',target});
+  }
+}
+
+function applyPalette(frame) {
+  const doc = frame.contentDocument;
+  if (!doc?.documentElement.dataset.subject) return;
+  const loaded = new Set([...doc.querySelectorAll('link[rel="stylesheet"]')].map(link => new URL(link.href).pathname));
+  // Older HTML may still come from the offline cache.
+  for (const style of archiveStyles) {
+    if (loaded.has(style.pathname)) continue;
+    const link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = style.href;
+    doc.head.append(link);
   }
 }
 
@@ -144,6 +162,7 @@ addEventListener('message',event=>{
   const record = [...frames.values()].find(frame=>frame.element.contentWindow===event.source);
   if (!record) return;
   if (event.data?.type==='CERMAT_SUBJECT_READY') {
+    applyPalette(record.element);
     clearTimeout(record.timeout);
     record.ready = true;
     paint();

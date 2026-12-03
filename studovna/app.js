@@ -13,9 +13,9 @@ const icons = {
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   calculator:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 12h1m6 0h1m-8 4h1m6 0h1"/>',
   book:'<path d="M3 5c4-2 7 0 9 2 2-2 5-4 9-2v14c-4-2-7 0-9 2-2-2-5-4-9-2zm9 2v14"/>',
-  tune:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18"/>',
   check:'<path d="m5 12 4 4 10-10"/>',
+  arrowUpRight:'<path d="M7 17 17 7M7 7h10v10"/>',
   hint:'<path d="M9 18h6m-5 3h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2z"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>'
 };
@@ -110,22 +110,18 @@ function examDays() {
   return Math.round((dayOf(state.settings.date)-dayOf(dayKey()))/86400000);
 }
 function navLinks(mobile=false) {
-  return nav.map(([id,ico,label,short])=>`<button type="button" data-go="${id}">${mobile?icon(ico):''}<span>${mobile?short:label}</span></button>`).join('');
+  return nav.filter(([id])=>mobile || id!=='mistakes').map(([id,ico,label,short])=>`<button type="button" data-go="${id}">${mobile?icon(ico):''}<span>${mobile?short:label}</span></button>`).join('');
 }
 function paintChrome() {
   if (!el('top').children.length) {
     el('mobile').innerHTML=navLinks(true);
     el('top').innerHTML=`<div class="top-inner">
-      <button class="brand" type="button" data-go="home" aria-label="Odraz, můj plán"><img src="./icons/odraz-96.png" width="40" height="40" alt=""><span><strong>Odraz</strong><small>Matematika a čeština · 9. třída</small></span></button>
+      <button class="brand" type="button" data-go="home" aria-label="Odraz, můj plán"><img src="./icons/odraz-96.png" width="40" height="40" alt=""><span><strong>Odraz</strong><small>Přijímačky · 9. třída</small></span></button>
       <nav class="top-nav" aria-label="Hlavní navigace">${navLinks()}</nav>
-      <div class="top-actions">
-        <button type="button" class="icon-btn top-facts" data-go="facts" aria-label="Zajímavosti" title="Zajímavosti">${icon('hint')}<span>Zajímavosti</span></button>
-        <button type="button" class="icon-btn" data-action="settings" aria-label="Nastavení plánu" title="Nastavení plánu">${icon('tune')}</button>
-      </div>
     </div>`;
   }
   const active=route==='exams'?'official':route==='session'||route==='results'?'practice':route;
-  for (const button of document.querySelectorAll('.top-nav [data-go],#mobile [data-go],.top-facts')) {
+  for (const button of document.querySelectorAll('.top-nav [data-go],#mobile [data-go]')) {
     if (button.dataset.go===active) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
@@ -159,10 +155,6 @@ function buttons(text, action, value='', cls='button primary') {
 function heading(label,title,description) {
   return `<header class="page-intro"><p class="eyebrow">${label}</p><h1>${title}</h1><p>${description}</p></header>`;
 }
-function subjectCard(id) {
-  const s=subjects[id];
-  return `<button type="button" class="subject-card" data-action="subject" data-value="${id}"><span class="subject-icon">${icon(s.icon)}</span><span><strong>${s.name}</strong><span class="subject-description">${s.desc}</span></span></button>`;
-}
 const portraits = {
   math:{file:'komensky.webp',name:'Jan Amos Komenský',credit:'George Glover, 1642 · volné dílo',url:'https://commons.wikimedia.org/wiki/File:Comenius_by_George_Glover.jpg'},
   czech:{file:'jungmann.webp',name:'Josef Jungmann',credit:'Antonín Machek, 1833 · snímek Ablakok, CC BY-SA 4.0',url:'https://commons.wikimedia.org/wiki/File:Anton%C3%ADn_Machek_-_Portrait_of_Josef_Jungmann.jpg'}
@@ -193,13 +185,19 @@ function portraitCard() {
   return `<figure class="fact-portrait"><img src="./studovna/editorial/${item.file}" alt="${item.name}" width="104" height="126"><figcaption><strong>${item.name}</strong><a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.credit}</a></figcaption></figure>`;
 }
 function factFeature() {
-  return `<section class="fact-feature" aria-labelledby="fact-label"><p class="eyebrow" id="fact-label">Věděl jsi, že…?</p>${factTabs()}
-    <div id="daily-fact-content">${factContent()}</div><button type="button" class="text-button fact-all" data-go="facts">Všechny zajímavosti</button></section>`;
+  const fact=dailyFact();
+  return `<aside class="home-fact" aria-label="Zajímavost dne">
+    <button class="home-fact-link" type="button" data-go="facts">
+      <span class="eyebrow">Věděl jsi, že…?</span>
+      <strong>${esc(fact.title)}</strong>
+      <span class="home-fact-text">${esc(fact.text)}</span>
+    </button>
+  </aside>`;
 }
 function factContent() {
   const fact=dailyFact();
   return `<h2>${esc(fact.title)}</h2><p class="fact-text">${esc(fact.text)}</p>
-    <div class="fact-links">${sourceLink(fact)}${buttons('Další zajímavost','next-fact','','text-button')}</div>${portraitCard()}`;
+    <div class="fact-links">${sourceLink(fact)}${buttons('Další zajímavost','next-fact','','text-button')}</div>`;
 }
 function factList() {
   const pool=factPool();
@@ -209,48 +207,62 @@ function factList() {
 }
 function factsView() {
   return heading('Zajímavosti','Věděl jsi, že…?','Původní zajímavosti z CERMATu o matematice, češtině a dějinách vzdělávání. U každé najdeš zdroj.')+
-    `<div class="facts-layout"><div>${factTabs()}<div id="fact-list">${factList()}</div></div>
+    `<div class="facts-layout"><div>${factTabs()}
+      <article class="card daily-fact"><p class="eyebrow">Zajímavost dne</p><div id="daily-fact-content">${factContent()}</div></article>
+      <div id="fact-list">${factList()}</div></div>
     <aside class="card facts-author" id="facts-author">${portraitCard()}</aside></div>`;
 }
 function home() {
   const today=studyToday(), goal=state.settings.minutes, mins=Math.floor(today.seconds/60);
   const fraction=Math.min(today.seconds/(goal*60),1);
-  const review=missed().length, run=streak();
+  const review=missed().length, run=streak(), date=dayKey();
   const exerciseCount=goal<=5?4:goal<=10?6:9;
   const fullDate=longDate(new Date());
   const dateLabel=fullDate[0].toUpperCase()+fullDate.slice(1);
   const days=examDays();
   const countdown=days===null?'':days>0?`Do zkoušky ${days} ${plural(days,'den','dny','dní')}`:days===0?'Zkouška dnes':'Termín zkoušky minul';
   const unfinished=state.active;
+  const trainingButton=(label,action,value='')=>buttons(label+icon('arrowUpRight'),action,value,'button primary home-train');
+  const topicBadges={math:'÷',czech:'Aa'};
+
   return `<header class="home-heading">
-    <div><p class="eyebrow">${dateLabel}</p><h1>${state.settings.name?`Ahoj, <em>${esc(state.settings.name)}.</em>`:'Dnešní plán'}</h1></div>
+    <div><time class="home-date" datetime="${date}">${dateLabel}</time>
+      <h1>${state.settings.name?`Ahoj, <em>${esc(state.settings.name)}.</em>`:'Dnešní plán'}</h1></div>
     ${countdown?`<p class="home-countdown">${icon('calendar')} ${countdown}</p>`:''}
   </header>
   <div class="home-grid">
-    <div class="home-main">
-      <section class="home-hero" aria-labelledby="home-next-title">
-        <p class="eyebrow">${unfinished?'Rozpracováno':'Matematika a čeština'}</p>
-        <h2 id="home-next-title">${unfinished?esc(unfinished.title):'Denní trénink'}</h2>
-        <p class="hero-meta">${unfinished?`Úloha ${unfinished.index+1} z ${unfinished.ids.length}`:`${tasks(exerciseCount)} · přibližně ${goal} min`}</p>
-        <div class="hero-actions">
-          ${unfinished?buttons('Pokračovat','resume')+buttons('Nový denní trénink','start','daily','text-button'):
-            buttons('Spustit denní trénink','start','daily')}
-        </div>
-      </section>
-      <section class="subject-section"><div class="section-head"><h2>Procvičování podle témat</h2><button type="button" class="text-button" data-go="practice">Všechna témata</button></div>
-      <div class="subject-grid">${subjectCard('math')}${subjectCard('czech')}</div></section>
-      <section class="mini-test archive-feature"><span class="subject-icon">${icon('clipboard')}</span><div><h2>Oficiální testy CERMAT</h2><p>Původní zadání, časový limit a pracovní papír.</p></div><button type="button" class="button outline" data-go="official">Otevřít archiv</button></section>
-    </div>
-    <aside class="home-side" aria-label="Zajímavosti a pokrok">
-      ${factFeature()}
-      <section class="weekly"><div class="section-head"><h2>Tento týden</h2><button type="button" class="text-button" data-go="progress">Můj pokrok</button></div>
-      <div class="days">${week().map(({key,label,day})=>{const did=studyToday(key);return `<div class="day ${key===dayKey()?'today':''} ${did.sessions.length?'did':''}" aria-label="${esc(longDate(day))}${did.sessions.length?', procvičeno':''}"><span>${label}</span><strong>${did.sessions.length?icon('check'):day.getDate()}</strong></div>`;}).join('')}</div>
-      <div class="goal"><div><span>Denní cíl</span><strong>${fraction>=1?'Splněno':mins+' / '+goal+' min'}</strong></div>
+    <section class="home-next" aria-labelledby="home-next-title">
+      <p class="eyebrow">${unfinished?'Rozpracováno':'Matematika a čeština'}</p>
+      <h2 id="home-next-title">${unfinished?esc(unfinished.title):'Denní trénink'}</h2>
+      <p class="home-next-meta">${unfinished?`Úloha ${unfinished.index+1} z ${unfinished.ids.length}`:
+        `${tasks(exerciseCount)} <span aria-hidden="true">·</span> přibližně ${goal} ${plural(goal,'minuta','minuty','minut')}`}</p>
+      <div class="home-next-actions">${unfinished?
+        trainingButton('Pokračovat','resume')+buttons('Nový denní trénink','start','daily','text-button'):
+        trainingButton('Spustit trénink','start','daily')}</div>
+    </section>
+    <section class="home-topic-section" aria-labelledby="home-topics-title">
+      <h2 id="home-topics-title">Procvičování podle témat</h2>
+      <div class="home-choices">
+        ${Object.entries(subjects).map(([id,subject])=>`<button type="button" class="home-choice" data-action="subject" data-value="${id}">
+          <span class="home-topic-icon" aria-hidden="true">${topicBadges[id]}</span>
+          <span><strong>${subject.name}</strong><small>${subject.desc}</small></span><span class="home-choice-plus" aria-hidden="true">+</span>
+        </button>`).join('')}
+        <button type="button" class="home-choice home-archive" data-action="archive-home">
+          <span><strong>Oficiální testy CERMAT</strong><small>Původní zadání, časový limit a pracovní papír.</small></span>
+          <span class="home-choice-plus" aria-hidden="true">+</span>
+        </button>
+      </div>
+    </section>
+    <section class="weekly home-week" aria-labelledby="home-week-title">
+      <h2 id="home-week-title">Tento týden</h2>
+      <div class="days">${week().map(({key,label,day})=>{const did=studyToday(key);return `<div class="day ${key===date?'today':''} ${did.sessions.length?'did':''}" aria-label="${esc(longDate(day))}${did.sessions.length?', procvičeno':''}"><span>${label}</span><strong>${did.sessions.length?icon('check'):day.getDate()}</strong></div>`;}).join('')}</div>
+      <div class="goal"><div><button type="button" class="home-goal-setting" data-action="settings" aria-label="Upravit denní cíl a nastavení plánu">Denní cíl</button><strong>${fraction>=1?'Splněno':mins+' / '+goal+' min'}</strong></div>
         <div class="track" role="progressbar" aria-label="Denní cíl" aria-valuenow="${Math.round(fraction*100)}"><span style="--value:${fraction}"></span></div>
       </div>
-      <div class="weekly-foot"><span>Série</span><strong>${run} ${plural(run,'den','dny','dní')}</strong></div></section>
-      ${review?`<section class="review-card"><h2>Vrať se k chybám</h2><p>${tasks(review)} ${plural(review,'čeká','čekají','čeká')} na druhý pokus.</p><button type="button" class="text-button" data-go="mistakes">Deník chyb</button></section>`:''}
-    </aside>
+      ${run?`<div class="weekly-foot"><span>Série</span><strong>${run} ${plural(run,'den','dny','dní')}</strong></div>`:''}
+    </section>
+    ${factFeature()}
+    ${review?`<section class="review-card home-review"><h2>Vrať se k chybám</h2><p>${tasks(review)} ${plural(review,'čeká','čekají','čeká')} na druhý pokus.</p><button type="button" class="text-button" data-go="mistakes">Deník chyb</button></section>`:''}
   </div>`;
 }
 function practice() {
@@ -498,19 +510,17 @@ document.addEventListener('click',event=>{
   if(go) {setRoute(go);return;}
   const s=state.active;
   switch(action){
+    case 'archive-home': archiveTarget('home');setRoute('official');break;
     case 'archive-history': archiveTarget('history');setRoute('official');break;
     case 'archive-topics': archiveTarget('topics');setRoute('official');break;
     case 'fact-subject': {
       if(factSubject===value)break;
       factSubject=value;savedFact=null;factPage=8;
       setSegment(control.closest('.segmented'),control);
-      const content=el('daily-fact-content');
-      if(content){content.innerHTML=factContent();enterMotion(content,{duration:220,distance:0});}
-      else {
-        el('fact-list').innerHTML=factList();
-        el('facts-author').innerHTML=portraitCard();
-        enterMotion(el('fact-list'),{duration:240,distance:0});
-      }
+      el('daily-fact-content').innerHTML=factContent();
+      el('fact-list').innerHTML=factList();
+      el('facts-author').innerHTML=portraitCard();
+      enterMotion(el('fact-list'),{duration:240,distance:0});
       break;
     }
     case 'next-fact': {
