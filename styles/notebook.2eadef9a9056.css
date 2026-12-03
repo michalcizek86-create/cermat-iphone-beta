@@ -20,14 +20,14 @@
   --surface: #f0efea;
   --tx: #262b29;
   --mut: #54605e;
-  --ac: #2d5a7b;
-  --onac: #1e4059;
+  --ac: #303030;
+  --onac: #252525;
   --ok: #2a6753;
   --bad: #9c343f;
   --bd: #d6dad5;
-  --sel: #e6eff4;
-  --blue-fill: #d8eaf4;
-  --blue-line: #a7c2d3;
+  --sel: #eeeeee;
+  --blue-fill: #e5e5e5;
+  --blue-line: #acacac;
   --strong-rule: #aab2ad;
   --sh: rgb(40 47 43 / 9%);
   --ui: "Cermat Sans", "Segoe UI", Arial, sans-serif;
@@ -49,7 +49,7 @@ button.p, .notebook-primary {
   background: var(--blue-fill);
   border: 1px solid var(--blue-line);
 }
-button.p:hover:not(:disabled), .notebook-primary:hover { background: #c9e0ed; border-color: #789eb6; }
+button.p:hover:not(:disabled), .notebook-primary:hover { background: var(--sel); border-color: var(--blue-line); }
 button.text-button { font-weight: 600; }
 :focus-visible { outline-color: var(--ac); }
 .card, .tc { border-radius: 4px; box-shadow: none; }
@@ -130,7 +130,7 @@ button.text-button { font-weight: 600; }
   font-weight: 650;
 }
 .notebook-primary { padding: 8px 15px; border-radius: 4px; text-decoration: none; }
-.notebook-secondary { text-decoration-color: #9eb2bd; }
+.notebook-secondary { text-decoration-color: var(--strong-rule); }
 .notebook-pattern {
   min-width: 0;
   background: url("../assets/mathematical-notes.a4373d3a2a88.webp") center / min(100%, 670px) auto no-repeat;
@@ -192,9 +192,9 @@ button.text-button { font-weight: 600; }
   gap: 10px 20px;
   align-items: center;
   padding: 18px 20px;
-  background: #edf4f7;
-  border: 1px solid #c7d9e2;
-  border-left: 3px solid #8aadc3;
+  background: var(--sel);
+  border: 1px solid var(--bd);
+  border-left: 3px solid var(--blue-line);
   border-radius: 2px;
 }
 .notebook-mix .mix-copy { min-width: 0; }
@@ -209,7 +209,7 @@ button.text-button { font-weight: 600; }
   background: var(--blue-fill);
   border-color: var(--blue-line);
 }
-.notebook-mix .tc-act button.p:hover:not(:disabled) { color: var(--onac); background: #c9e0ed; border-color: #789eb6; }
+.notebook-mix .tc-act button.p:hover:not(:disabled) { color: var(--onac); background: var(--sel); border-color: var(--blue-line); }
 .exam-index-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 10px; }
 .exam-index-heading h3 { margin: 0; font: 500 1.38rem/1.2 var(--display); }
 .exam-index-heading span { font-size: .87rem; color: var(--mut); }

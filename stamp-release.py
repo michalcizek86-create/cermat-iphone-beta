@@ -32,9 +32,8 @@ study_files = [f"./studovna/{name}" for name in (
     "app.js", "archive.js", "lessons.js", "math-paper.js", "motion.js", "style.css", "mark.svg",
     "editorial/facts.js", "editorial/komensky.webp", "editorial/jungmann.webp",
 )]
-typography = "./subjects/typography.css"
-palette = "./subjects/palette.css"
-embedded = ["./subjects/studovna.css", "./subjects/studovna.js", typography, palette]
+style_files = [path for path in files if path.endswith(".css")]
+embedded = ["./subjects/studovna.js", "./subjects/studovna.css", "./subjects/typography.css", "./subjects/palette.css"]
 for path in [update_script, *study_files, *embedded]:
     if path not in files:
         files.append(path)
@@ -45,14 +44,15 @@ math_runtime.append("./subjects/math-audit.js")
 for name, prefix in subject_pages.items():
     page = root / name
     html = page.read_text(encoding="utf-8")
-    for path in embedded + (math_runtime if name == "./matematika.html" else []):
+    for path in dict.fromkeys(embedded + style_files + (math_runtime if name == "./matematika.html" else [])):
         html = asset_stamp(html, prefix + path[2:], digest((root / path).read_bytes()))
     if name == "./cestina/index.html":
+        html = asset_stamp(html, "./app.css", digest((root / "cestina/app.css").read_bytes()))
         html = asset_stamp(html, "./app.js", digest((root / "cestina/app.js").read_bytes()))
     page.write_text(html, encoding="utf-8")
 hashes = {path: digest((root / path).read_bytes()) for path in files if path != "./index.html"}
 shell_html = shell.read_text(encoding="utf-8")
-for path in (update_script, "./studovna/style.css", "./studovna/mark.svg", typography, palette):
+for path in dict.fromkeys([update_script, "./studovna/mark.svg", *style_files, *[path for path in embedded if path.endswith(".css")]]):
     shell_html = asset_stamp(shell_html, path, hashes[path])
 study_hash = digest("".join(hashes[path] for path in study_files).encode())
 shell_html = asset_stamp(shell_html, "./studovna/app.js", study_hash)

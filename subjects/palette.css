@@ -1,4 +1,4 @@
-/* Odraz keeps ivory paper with graphite accents from the split O. */
+/* Odraz keeps ivory paper with light gray accents from the split O. */
 @media screen {
   :root {
     color-scheme: light;
@@ -6,19 +6,19 @@
     --odraz-panel: #fffefa;
     --odraz-raised: #f0efea;
     --odraz-field: #fbfaf7;
-    --odraz-line: #d7d6d1;
-    --odraz-rule: #8c8a83;
-    --odraz-text: #222321;
+    --odraz-line: #d4d4d4;
+    --odraz-rule: #8a8a8a;
+    --odraz-text: #252525;
     --odraz-secondary: #4b4c48;
     --odraz-muted: #5d5e59;
-    --odraz-accent: #2b2c2a;
-    --odraz-accent-text: #222321;
-    --odraz-accent-line: #888780;
-    --odraz-selected: #ecebe7;
-    --odraz-selected-hover: #e3e1dc;
-    --odraz-primary: #232422;
-    --odraz-primary-hover: #393a37;
-    --odraz-on-primary: #fffefa;
+    --odraz-accent: #303030;
+    --odraz-accent-text: #252525;
+    --odraz-accent-line: #9b9b9b;
+    --odraz-selected: #eeeeee;
+    --odraz-selected-hover: #e2e2e2;
+    --odraz-primary: #e4e4e4;
+    --odraz-primary-hover: #d9d9d9;
+    --odraz-on-primary: #262626;
     --odraz-success: #24523f;
     --odraz-success-fill: #edf5ee;
     --odraz-success-line: #8aab94;
@@ -50,7 +50,7 @@
     --tx: var(--odraz-text);
     --mut: var(--odraz-muted);
     --ac: var(--odraz-accent);
-    --onac: var(--odraz-on-primary);
+    --onac: var(--odraz-panel);
     --ok: var(--odraz-success);
     --bad: var(--odraz-error);
     --bd: var(--odraz-line);
@@ -66,7 +66,7 @@
   .notebook-mix .tc-act button.p,
   .ws-note .ws-note-actions .p {
     color: var(--odraz-on-primary);
-    border-color: var(--odraz-primary);
+    border-color: var(--odraz-accent-line);
     background-color: var(--odraz-primary);
   }
   .button.primary:not(:disabled):hover,
@@ -76,7 +76,7 @@
   .notebook-mix .tc-act button.p:hover:not(:disabled),
   .ws-note .ws-note-actions .p:hover:not(:disabled) {
     color: var(--odraz-on-primary);
-    border-color: var(--odraz-primary-hover);
+    border-color: var(--odraz-rule);
     background-color: var(--odraz-primary-hover);
   }
   .button.outline:not(:disabled):hover {
@@ -93,9 +93,9 @@
 
   .track { background-color: var(--odraz-raised); }
   .bar-area span { background-color: var(--odraz-accent); }
-  .archive-feature, .notebook-mix { background-color: var(--odraz-selected); }
+  .archive-feature, .mix-feature .notebook-mix { background-color: var(--odraz-selected); }
   .archive-feature .subject-icon { border-color: var(--odraz-accent-line); }
-  .notebook-mix {
+  .mix-feature .notebook-mix {
     border-color: var(--odraz-line);
     border-inline-start-color: var(--odraz-accent-line);
   }
@@ -127,7 +127,16 @@
   }
 
   .question { box-shadow: 0 1px 5px var(--odraz-shadow); }
-  #cermat-update { box-shadow: 0 2px 9px var(--odraz-shadow); }
+  #cermat-update {
+    color: var(--odraz-on-primary);
+    background-color: var(--odraz-primary);
+    border-color: var(--odraz-accent-line);
+    box-shadow: 0 2px 9px var(--odraz-shadow);
+  }
+  #cermat-update:hover:not(:disabled) {
+    background-color: var(--odraz-primary-hover);
+    border-color: var(--odraz-rule);
+  }
   dialog { box-shadow: 0 12px 34px var(--odraz-shadow); }
   dialog::backdrop, .ws-note::backdrop { background-color: var(--odraz-scrim); }
   .odraz-paper, .odraz-paper-review {
@@ -217,7 +226,7 @@
     --tx: var(--odraz-text);
     --mut: var(--odraz-muted);
     --ac: var(--odraz-accent);
-    --onac: var(--odraz-on-primary);
+    --onac: var(--odraz-panel);
     --card: var(--odraz-panel);
     --field: var(--odraz-field);
     --bd: var(--odraz-line);
