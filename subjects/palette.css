@@ -1,32 +1,32 @@
-/* Odraz uses the charcoal and ivory of the split O on screens. */
+/* Odraz keeps ivory paper with graphite accents from the split O. */
 @media screen {
   :root {
-    color-scheme: dark;
-    --odraz-background: #0e1013;
-    --odraz-panel: #171a1f;
-    --odraz-raised: #20242a;
-    --odraz-field: #111419;
-    --odraz-line: #343a43;
-    --odraz-rule: #606670;
-    --odraz-text: #f3f0e9;
-    --odraz-secondary: #c3c0ba;
-    --odraz-muted: #a7a8ad;
-    --odraz-accent: #ded0b5;
-    --odraz-accent-text: #f2e7d3;
-    --odraz-accent-line: #82745d;
-    --odraz-selected: #2b2926;
-    --odraz-selected-hover: #37312a;
-    --odraz-primary: #ede3d0;
-    --odraz-primary-hover: #faf2e2;
-    --odraz-on-primary: #201b16;
-    --odraz-success: #a9d8b8;
-    --odraz-success-fill: #1e2b23;
-    --odraz-success-line: #597e66;
-    --odraz-error: #f2b2a7;
-    --odraz-error-fill: #302221;
-    --odraz-error-line: #98675d;
-    --odraz-shadow: rgb(0 0 0 / 35%);
-    --odraz-scrim: rgb(0 0 0 / 67%);
+    color-scheme: light;
+    --odraz-background: #f8f7f3;
+    --odraz-panel: #fffefa;
+    --odraz-raised: #f0efea;
+    --odraz-field: #fbfaf7;
+    --odraz-line: #d7d6d1;
+    --odraz-rule: #8c8a83;
+    --odraz-text: #222321;
+    --odraz-secondary: #4b4c48;
+    --odraz-muted: #5d5e59;
+    --odraz-accent: #2b2c2a;
+    --odraz-accent-text: #222321;
+    --odraz-accent-line: #888780;
+    --odraz-selected: #ecebe7;
+    --odraz-selected-hover: #e3e1dc;
+    --odraz-primary: #232422;
+    --odraz-primary-hover: #393a37;
+    --odraz-on-primary: #fffefa;
+    --odraz-success: #24523f;
+    --odraz-success-fill: #edf5ee;
+    --odraz-success-line: #8aab94;
+    --odraz-error: #833e35;
+    --odraz-error-fill: #fbefeb;
+    --odraz-error-line: #b3867b;
+    --odraz-shadow: rgb(0 0 0 / 10%);
+    --odraz-scrim: rgb(27 26 23 / 36%);
 
     --ground: var(--odraz-background);
     --paper: var(--odraz-panel);
@@ -61,6 +61,7 @@
 
   .button.primary,
   button.p,
+  .workspace-top:has(.folio-brand) > button.p,
   .notebook-primary,
   .notebook-mix .tc-act button.p,
   .ws-note .ws-note-actions .p {
@@ -70,6 +71,7 @@
   }
   .button.primary:not(:disabled):hover,
   button.p:hover:not(:disabled),
+  .workspace-top:has(.folio-brand) > button.p:hover:not(:disabled),
   .notebook-primary:hover,
   .notebook-mix .tc-act button.p:hover:not(:disabled),
   .ws-note .ws-note-actions .p:hover:not(:disabled) {
@@ -143,9 +145,6 @@
     background-color: var(--odraz-background);
     color: var(--odraz-text);
   }
-  body:has(.folio-columns) {
-    background-image: url("../assets/paper-grain.60a3ea610bc1.webp");
-  }
   .paperview {
     --bg: var(--odraz-background);
     --ws-ink: var(--odraz-text);
@@ -157,7 +156,15 @@
   .paperview:has(.folio-columns) .workspace-top { background-color: var(--odraz-background); }
   .workspace-top:has(.folio-brand) .workspace-title strong,
   .workspace-top:has(.folio-brand) #timer { color: var(--odraz-text); }
-  .folio-subtitle, .folio-save, .folio-legend, .folio-count { color: var(--odraz-muted); }
+  .workspace-top:has(.folio-brand) > button:first-child {
+    color: var(--odraz-accent);
+    border-right-color: var(--odraz-line);
+  }
+  .folio-monogram {
+    color: var(--odraz-accent);
+    background-color: var(--odraz-selected);
+  }
+  .folio-subtitle, .folio-save, .folio-legend, .folio-count, .folio-page-label { color: var(--odraz-muted); }
   .folio-desk .worksheet-tools, .folio-overview {
     background-color: var(--odraz-panel);
     border-color: var(--odraz-line);
@@ -204,22 +211,47 @@
   .ws-note textarea:focus { outline-color: var(--odraz-accent); }
   .ws-note-actions .ws-delete { color: var(--odraz-error); }
 
-  /* Exam sheets and drawing surfaces retain the light context for existing ink. */
+  /* Leave the printed page and saved ink intact. */
   .folio-desk .exam-page, .paperview .final-answers {
-    color-scheme: light;
-    color: #24333f;
-    --tx: #24333f;
-    --mut: #596877;
-    --ac: #285c8b;
-    --onac: #fff;
-    --card: #fffefa;
-    --field: #fffefa;
-    --bd: #ccd5db;
-    --surface: #edf2f5;
-    --sel: #e3eef7;
-    --ws-ink: #233b4c;
-    --ws-blue: #295a80;
-    --ws-line: #c8d2d6;
-    --ws-paper: #fffefa;
+    color: var(--odraz-text);
+    --tx: var(--odraz-text);
+    --mut: var(--odraz-muted);
+    --ac: var(--odraz-accent);
+    --onac: var(--odraz-on-primary);
+    --card: var(--odraz-panel);
+    --field: var(--odraz-field);
+    --bd: var(--odraz-line);
+    --surface: var(--odraz-raised);
+    --sel: var(--odraz-selected);
+    --ws-ink: var(--odraz-text);
+    --ws-blue: var(--odraz-accent);
+    --ws-line: var(--odraz-line);
+    --ws-paper: var(--odraz-panel);
   }
+  .folio-desk .exam-page-heading h2 { color: var(--odraz-text); }
+  .folio-desk .exam-page-heading,
+  .folio-desk .final-answers,
+  .paperview .final-answers :is(.final-short, .final-choice, .final-series, .cz-answer) {
+    border-color: var(--odraz-line);
+  }
+  .paperview .final-answers .ws-points,
+  .paperview .final-answers :is(input[type=text], textarea)::placeholder { color: var(--odraz-muted); }
+  .paperview .final-answers :is(.final-short input[type=text], textarea, .part-answer select) {
+    color: var(--odraz-text);
+    border-color: var(--odraz-rule);
+    background-color: var(--odraz-field);
+  }
+  .paperview .final-answers :is(input[type=text], textarea, select):focus {
+    border-color: var(--odraz-accent);
+    background-color: var(--odraz-panel);
+    box-shadow: 0 0 0 3px var(--odraz-selected-hover);
+  }
+  .paperview .final-answers .po:has(input:checked) {
+    color: var(--odraz-accent);
+    border-color: var(--odraz-accent-line);
+    background-color: var(--odraz-selected);
+    box-shadow: inset 0 -2px 0 var(--odraz-accent-line);
+  }
+  .paperview .final-answers .po:has(input:focus-visible) { outline-color: var(--odraz-accent); }
+  .paperview .cz-answer .clear-answer { color: var(--odraz-accent); }
 }
