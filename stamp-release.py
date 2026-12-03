@@ -33,7 +33,8 @@ study_files = [f"./studovna/{name}" for name in (
     "editorial/facts.js", "editorial/komensky.webp", "editorial/jungmann.webp",
 )]
 typography = "./subjects/typography.css"
-embedded = ["./subjects/studovna.css", "./subjects/studovna.js", typography]
+palette = "./subjects/palette.css"
+embedded = ["./subjects/studovna.css", "./subjects/studovna.js", typography, palette]
 for path in [update_script, *study_files, *embedded]:
     if path not in files:
         files.append(path)
@@ -51,7 +52,7 @@ for name, prefix in subject_pages.items():
     page.write_text(html, encoding="utf-8")
 hashes = {path: digest((root / path).read_bytes()) for path in files if path != "./index.html"}
 shell_html = shell.read_text(encoding="utf-8")
-for path in (update_script, "./studovna/style.css", "./studovna/mark.svg", typography):
+for path in (update_script, "./studovna/style.css", "./studovna/mark.svg", typography, palette):
     shell_html = asset_stamp(shell_html, path, hashes[path])
 study_hash = digest("".join(hashes[path] for path in study_files).encode())
 shell_html = asset_stamp(shell_html, "./studovna/app.js", study_hash)

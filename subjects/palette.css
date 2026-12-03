@@ -1,0 +1,225 @@
+/* Odraz uses the charcoal and ivory of the split O on screens. */
+@media screen {
+  :root {
+    color-scheme: dark;
+    --odraz-background: #0e1013;
+    --odraz-panel: #171a1f;
+    --odraz-raised: #20242a;
+    --odraz-field: #111419;
+    --odraz-line: #343a43;
+    --odraz-rule: #606670;
+    --odraz-text: #f3f0e9;
+    --odraz-secondary: #c3c0ba;
+    --odraz-muted: #a7a8ad;
+    --odraz-accent: #ded0b5;
+    --odraz-accent-text: #f2e7d3;
+    --odraz-accent-line: #82745d;
+    --odraz-selected: #2b2926;
+    --odraz-selected-hover: #37312a;
+    --odraz-primary: #ede3d0;
+    --odraz-primary-hover: #faf2e2;
+    --odraz-on-primary: #201b16;
+    --odraz-success: #a9d8b8;
+    --odraz-success-fill: #1e2b23;
+    --odraz-success-line: #597e66;
+    --odraz-error: #f2b2a7;
+    --odraz-error-fill: #302221;
+    --odraz-error-line: #98675d;
+    --odraz-shadow: rgb(0 0 0 / 35%);
+    --odraz-scrim: rgb(0 0 0 / 67%);
+
+    --ground: var(--odraz-background);
+    --paper: var(--odraz-panel);
+    --surface: var(--odraz-raised);
+    --ink: var(--odraz-text);
+    --sub: var(--odraz-secondary);
+    --muted: var(--odraz-muted);
+    --line: var(--odraz-line);
+    --rule: var(--odraz-rule);
+    --blue: var(--odraz-accent);
+    --deep: var(--odraz-accent-text);
+    --blue-line: var(--odraz-accent-line);
+    --blue-fill: var(--odraz-selected-hover);
+    --wash: var(--odraz-selected);
+    --focus: var(--odraz-accent);
+
+    /* The two archived subjects have older names for the same colors. */
+    --bg: var(--odraz-background);
+    --card: var(--odraz-panel);
+    --field: var(--odraz-field);
+    --tx: var(--odraz-text);
+    --mut: var(--odraz-muted);
+    --ac: var(--odraz-accent);
+    --onac: var(--odraz-on-primary);
+    --ok: var(--odraz-success);
+    --bad: var(--odraz-error);
+    --bd: var(--odraz-line);
+    --sel: var(--odraz-selected);
+    --strong-rule: var(--odraz-rule);
+    --sh: var(--odraz-shadow);
+  }
+
+  .button.primary,
+  button.p,
+  .notebook-primary,
+  .notebook-mix .tc-act button.p,
+  .ws-note .ws-note-actions .p {
+    color: var(--odraz-on-primary);
+    border-color: var(--odraz-primary);
+    background-color: var(--odraz-primary);
+  }
+  .button.primary:not(:disabled):hover,
+  button.p:hover:not(:disabled),
+  .notebook-primary:hover,
+  .notebook-mix .tc-act button.p:hover:not(:disabled),
+  .ws-note .ws-note-actions .p:hover:not(:disabled) {
+    color: var(--odraz-on-primary);
+    border-color: var(--odraz-primary-hover);
+    background-color: var(--odraz-primary-hover);
+  }
+  .button.outline:not(:disabled):hover {
+    border-color: var(--odraz-accent-line);
+    background-color: var(--odraz-selected-hover);
+  }
+  .button:disabled,
+  .odraz-paper-rail button:disabled,
+  .odraz-paper-zoom button:disabled {
+    color: var(--odraz-muted);
+    border-color: var(--odraz-line);
+    background-color: var(--odraz-raised);
+  }
+
+  .track { background-color: var(--odraz-raised); }
+  .bar-area span { background-color: var(--odraz-accent); }
+  .archive-feature, .notebook-mix { background-color: var(--odraz-selected); }
+  .archive-feature .subject-icon { border-color: var(--odraz-accent-line); }
+  .notebook-mix {
+    border-color: var(--odraz-line);
+    border-inline-start-color: var(--odraz-accent-line);
+  }
+
+  .option, .numeric-answer input { background-color: var(--odraz-field); }
+  .numeric-answer input {
+    border-color: var(--odraz-rule);
+    border-bottom-color: var(--odraz-accent-line);
+  }
+  .option.correct, .solution-status.correct {
+    color: var(--odraz-success);
+    background-color: var(--odraz-success-fill);
+    border-color: var(--odraz-success-line);
+  }
+  .option.wrong {
+    color: var(--odraz-error);
+    background-color: var(--odraz-error-fill);
+    border-color: var(--odraz-error-line);
+  }
+  .option svg { color: var(--odraz-success); }
+  .hint-note, .feedback {
+    background-color: var(--odraz-selected);
+    border-color: var(--odraz-accent-line);
+  }
+  .feedback.positive {
+    color: var(--odraz-success);
+    background-color: var(--odraz-success-fill);
+    border-color: var(--odraz-success-line);
+  }
+
+  .question { box-shadow: 0 1px 5px var(--odraz-shadow); }
+  #cermat-update { box-shadow: 0 2px 9px var(--odraz-shadow); }
+  dialog { box-shadow: 0 12px 34px var(--odraz-shadow); }
+  dialog::backdrop, .ws-note::backdrop { background-color: var(--odraz-scrim); }
+  .odraz-paper, .odraz-paper-review {
+    background-color: var(--odraz-panel);
+    border-color: var(--odraz-line);
+  }
+  .odraz-paper-content,
+  .odraz-paper-rail :is(button, select),
+  .odraz-paper-zoom button,
+  .odraz-paper-fields input:not([type=checkbox]),
+  .odraz-paper-fields,
+  .odraz-paper-canvas { border-color: var(--odraz-line); }
+
+  html[data-studovna] body, body:has(.folio-columns) {
+    background-color: var(--odraz-background);
+    color: var(--odraz-text);
+  }
+  body:has(.folio-columns) {
+    background-image: url("../assets/paper-grain.60a3ea610bc1.webp");
+  }
+  .paperview {
+    --bg: var(--odraz-background);
+    --ws-ink: var(--odraz-text);
+    --ws-blue: var(--odraz-accent-text);
+    --ws-line: var(--odraz-line);
+    --ws-paper: var(--odraz-panel);
+    --ws-wash: var(--odraz-selected);
+  }
+  .paperview:has(.folio-columns) .workspace-top { background-color: var(--odraz-background); }
+  .workspace-top:has(.folio-brand) .workspace-title strong,
+  .workspace-top:has(.folio-brand) #timer { color: var(--odraz-text); }
+  .folio-subtitle, .folio-save, .folio-legend, .folio-count { color: var(--odraz-muted); }
+  .folio-desk .worksheet-tools, .folio-overview {
+    background-color: var(--odraz-panel);
+    border-color: var(--odraz-line);
+  }
+  .folio-desk .tool-actions, .folio-legend, .folio-color input[type=color] { border-color: var(--odraz-line); }
+  .folio-color input[type=color] { background-color: var(--odraz-raised); }
+  .folio-width select, .folio-width input[type=range] { accent-color: var(--odraz-accent); }
+  .folio-desk .ws-tool[aria-pressed=true],
+  .ws-rail .ws-tool[aria-pressed=true], .ws-rail .ws-current, .ws-utilities details[open] > summary {
+    color: var(--odraz-accent-text);
+    background-color: var(--odraz-selected);
+    border-color: var(--odraz-accent-line);
+    box-shadow: inset 0 -2px 0 var(--odraz-accent-line);
+  }
+  @media (hover: hover) {
+    .ws-rail button:not(:disabled, [aria-pressed=true]):hover,
+    .ws-rail .ws-more:not(.ws-current):hover,
+    .ws-utilities summary:hover { background-color: var(--odraz-raised); }
+  }
+  .ws-rail button:active:not(:disabled), .ws-utilities summary:active { background-color: var(--odraz-selected-hover); }
+  .folio-overview progress, .folio-overview progress::-webkit-progress-bar { background-color: var(--odraz-raised); }
+  .folio-overview progress::-webkit-progress-value { background-color: var(--odraz-accent); }
+  .folio-overview progress::-moz-progress-bar { background-color: var(--odraz-accent); }
+  .folio-numbers button {
+    color: var(--odraz-text);
+    border-color: var(--odraz-line);
+    background-color: var(--odraz-field);
+  }
+  .folio-numbers .done { background-color: var(--odraz-selected-hover); }
+  .folio-numbers .marked::after, .folio-mark { color: var(--odraz-accent); }
+  .folio-numbers [aria-current=step] { border-color: var(--odraz-accent); }
+
+  .ws-note {
+    background-color: var(--odraz-panel);
+    color: var(--odraz-text);
+    border-color: var(--odraz-line);
+    box-shadow: 0 14px 40px var(--odraz-shadow);
+  }
+  .ws-note textarea {
+    color: var(--odraz-text);
+    background-color: var(--odraz-field);
+    border-color: var(--odraz-rule);
+  }
+  .ws-note textarea:focus { outline-color: var(--odraz-accent); }
+  .ws-note-actions .ws-delete { color: var(--odraz-error); }
+
+  /* Exam sheets and drawing surfaces retain the light context for existing ink. */
+  .folio-desk .exam-page, .paperview .final-answers {
+    color-scheme: light;
+    color: #24333f;
+    --tx: #24333f;
+    --mut: #596877;
+    --ac: #285c8b;
+    --onac: #fff;
+    --card: #fffefa;
+    --field: #fffefa;
+    --bd: #ccd5db;
+    --surface: #edf2f5;
+    --sel: #e3eef7;
+    --ws-ink: #233b4c;
+    --ws-blue: #295a80;
+    --ws-line: #c8d2d6;
+    --ws-paper: #fffefa;
+  }
+}
