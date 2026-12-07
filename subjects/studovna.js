@@ -12,62 +12,129 @@
     search:'[data-action="search"]'
   };
   const yearPreference = 'odraz-archive-year';
+  const termGroups = [
+    {kind:'regular', title:'Řádné termíny'},
+    {kind:'replacement', title:'Náhradní termíny'},
+    {kind:'other', title:'Další zadání'}
+  ];
   let layout = '';
   let yearGrid;
+  let yearPicker;
   const watchYears = new MutationObserver(prepareYears);
 
   function preferredYear() {
     try { return sessionStorage.getItem(yearPreference); } catch { return null; }
   }
 
-  function displayYear(years, selected) {
+  function displayYear(requested) {
+    if (!yearPicker) return;
+    const {years,select,radios} = yearPicker;
+    const selected = radios.has(requested) ? requested : select.options[0].value;
+    select.value = selected;
+    radios.get(selected).checked = true;
     for (const year of years) {
       year.hidden = year.dataset.year !== selected;
       year.open = !year.hidden;
     }
   }
 
-  function termOrder(term) {
-    const name = term.querySelector('h5').textContent.toLowerCase();
-    if (name.includes('řádn')) return 0;
-    if (name.includes('náhradn')) return 1;
-    return 2;
+  function termGroup(title) {
+    if (/(?:^|\s)řádn/i.test(title)) return 'regular';
+    if (/(?:^|\s)náhradn/i.test(title)) return 'replacement';
+    return 'other';
+  }
+
+  function formatYear(year) {
+    const summary = year.querySelector('summary');
+    const terms = year.querySelector('.year-terms');
+    const sections = new Map(termGroups.map(({kind,title})=>{
+      const section = document.createElement('section');
+      section.className = 'archive-term-group';
+      section.dataset.kind = kind;
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      section.append(heading);
+      return [kind,section];
+    }));
+
+    for (const term of terms.querySelectorAll('.year-term')) {
+      const title = term.querySelector('h5');
+      const heading = document.createElement('h4');
+      heading.textContent = title.textContent;
+      title.replaceWith(heading);
+      const score = term.querySelector('.term-score');
+      score.hidden = score.querySelector('strong').textContent.trim()==='—';
+      const main = term.querySelector('.term-main');
+      const pdfs = main.querySelector('.term-review');
+      main.append(score);
+      if (pdfs) main.after(pdfs);
+      sections.get(termGroup(heading.textContent)).append(term);
+    }
+
+    const title = document.createElement('header');
+    title.className = 'archive-year-title';
+    const heading = document.createElement('h2');
+    heading.textContent = year.dataset.year;
+    const count = document.createElement('p');
+    count.textContent = summary.querySelector('.year-summary-meta').textContent.split(' · ')[0];
+    title.append(heading,count);
+    terms.prepend(title);
+    for (const section of sections.values()) {
+      if (section.childElementCount>1) terms.append(section);
+    }
   }
 
   function prepareYears() {
     const years = [...yearGrid.querySelectorAll('.year-card[data-year]')];
     const heading = yearGrid.previousElementSibling;
     heading.hidden = years.length === 0;
-    if (!years.length) return;
+    yearPicker = null;
+    if (!years.length) {
+      heading.replaceChildren();
+      return;
+    }
 
     const select = document.createElement('select');
     select.id = 'archive-exam-year';
-    for (const year of years) {
-      const { year: value } = year.dataset;
-      select.add(new Option(value,value));
-      const terms = year.querySelector('.year-terms');
-      const order = [...terms.querySelectorAll('.year-term')];
-      order.sort((a,b)=>termOrder(a)-termOrder(b));
-      for (const term of order) {
-        const score = term.querySelector('.term-score');
-        score.hidden = score.querySelector('strong').textContent.trim()==='—';
-        term.querySelector('.term-main').append(score);
-        terms.append(term);
-      }
-    }
-    const saved = preferredYear();
-    if (years.some(year=>year.dataset.year===saved)) select.value = saved;
-    displayYear(years,select.value);
-    select.addEventListener('change',()=>{
-      try { sessionStorage.setItem(yearPreference,select.value); } catch {}
-      displayYear(years,select.value);
-    });
-
     const label = document.createElement('label');
-    label.id = 'official-exams-title';
     label.htmlFor = select.id;
     label.textContent = 'Rok testu';
-    heading.replaceChildren(label,select);
+    const compact = document.createElement('div');
+    compact.className = 'archive-year-compact';
+    compact.append(label,select);
+
+    const rail = document.createElement('fieldset');
+    rail.className = 'archive-year-rail';
+    const legend = document.createElement('legend');
+    legend.textContent = 'Ročníky';
+    rail.append(legend);
+    const radios = new Map();
+    for (const year of years) {
+      const value = year.dataset.year;
+      select.add(new Option(value,value));
+      const choice = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'archive-year';
+      radio.value = value;
+      const number = document.createElement('span');
+      number.textContent = value;
+      choice.append(radio,number);
+      rail.append(choice);
+      radios.set(value,radio);
+      formatYear(year);
+    }
+
+    function chooseYear(event) {
+      const {value} = event.target;
+      try { sessionStorage.setItem(yearPreference,value); } catch {}
+      displayYear(value);
+    }
+    select.addEventListener('change',chooseYear);
+    rail.addEventListener('change',chooseYear);
+    yearPicker = {years,select,radios};
+    heading.replaceChildren(compact,rail);
+    displayYear(preferredYear());
   }
 
   function prepareLibrary(next) {
@@ -75,8 +142,12 @@
     if (grid===yearGrid) return;
     watchYears.disconnect();
     yearGrid = grid;
+    yearPicker = null;
     if (!grid) return;
     const index = grid.parentElement;
+    index.classList.add('archive-exam-catalog');
+    index.removeAttribute('aria-labelledby');
+    index.setAttribute('aria-label','Termíny zkoušek CERMAT');
     const mix = index.previousElementSibling;
     if (mix?.matches('.mix-feature')) index.after(mix);
     prepareYears();
@@ -131,12 +202,7 @@
     if (event.source!==parent || event.origin!==location.origin) return;
     if (event.data?.type==='ODRAZ_ARCHIVE_NAV') navigate(event.data.target);
     if (event.data?.type==='CERMAT_SUBJECT_VISIBILITY' && event.data.active) {
-      const select = yearGrid?.previousElementSibling.querySelector('select');
-      const saved = preferredYear();
-      if (select && saved && [...select.options].some(option=>option.value===saved)) {
-        select.value = saved;
-        displayYear(yearGrid.querySelectorAll('.year-card'),saved);
-      }
+      displayYear(preferredYear());
       layout = '';
       report();
     }
