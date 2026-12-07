@@ -1,6 +1,6 @@
 import {subjects, topics, questions} from './lessons.js';
 import {facts} from './editorial/facts.js';
-import {archiveTarget, showArchive} from './archive.js';
+import {archiveSubject, archiveTarget, showArchive} from './archive.js';
 import {paperPanel, mountPaper, disposePaper, flushPaper, mountReviewPapers} from './math-paper.js';
 import {enterMotion, fillMotion, setSegment} from './motion.js';
 
@@ -22,9 +22,10 @@ const icons = {
 const icon = (name, cls='') => `<svg class="${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const key = 'odraz-studovna-v1';
+const defaultRoute = 'official';
 const nav = [
-  ['home','home','Můj plán','Plán'],['practice','target','Procvičovat','Trénink'],
-  ['official','clipboard','Testy','Testy'],['mistakes','loop','Chyby','Chyby'],
+  ['official','clipboard','Testy CERMAT','Testy'],['practice','target','Procvičovat','Trénink'],
+  ['home','home','Můj plán','Plán'],['mistakes','loop','Chyby','Chyby'],
   ['progress','chart','Můj pokrok','Pokrok']
 ];
 const lookup = new Map(questions.map(q=>[q.id,q]));
@@ -37,7 +38,7 @@ try {
   const saved=JSON.parse(localStorage.getItem(key));
   state=saved ? {...initial,...saved,settings:{...initial.settings,...saved.settings}} : structuredClone(initial);
 } catch { state=structuredClone(initial); }
-let route = 'home', filter = 'all', showHint = false, timer, selected = null;
+let route = defaultRoute, filter = archiveSubject()==='cz' ? 'czech' : 'math', showHint = false, timer, selected = null;
 let overviewExpanded = matchMedia('(min-width: 900px)').matches;
 const dailySeed=Number(dayKeySeed(new Date()));
 let factSubject=dailySeed%2===0?'math':'czech', factPage=8, savedFact=null;
@@ -118,18 +119,18 @@ function paintChrome() {
   if (!el('top').children.length) {
     el('mobile').innerHTML=navLinks(true);
     el('top').innerHTML=`<div class="top-inner">
-      <button class="brand" type="button" data-go="home" aria-label="Odraz, můj plán"><img src="./icons/odraz-96.png" width="40" height="40" alt=""><span><strong>Odraz</strong><small>Přijímačky · 9. třída</small></span></button>
+      <button class="brand" type="button" data-go="official" aria-label="Odraz, testy CERMAT"><img src="./icons/odraz-96.png" width="40" height="40" alt=""><span><strong>Odraz</strong><small>Přijímačky · 9. třída</small></span></button>
       <nav class="top-nav" aria-label="Hlavní navigace">${navLinks()}</nav>
     </div>`;
   }
-  const active=route==='exams'?'official':route==='session'||route==='results'||topicRoutes[route]?'practice':route;
+  const active=['exams','session','results'].includes(route)||topicRoutes[route]?'practice':route;
   for (const button of document.querySelectorAll('.top-nav [data-go],#mobile [data-go]')) {
     if (button.dataset.go===active) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
 }
 function setRoute(next, options={}) {
-  if (!routes.has(next)) next='home';
+  if (!routes.has(next)) next=defaultRoute;
   if(next==='session'&&!state.active)next='home';
   if(next==='results'&&!state.result)next='home';
   const s=state.active;
@@ -139,17 +140,21 @@ function setRoute(next, options={}) {
   }
   const changed=route!==next || !el('top').children.length;
   route=next;
-  if (topicRoutes[next] && changed) archiveTarget('topics',topicRoutes[next]);
+  if (next==='official') archiveTarget(options.archiveView||'home',options.archiveSubject);
+  if (topicRoutes[next] && changed) {
+    filter=topicRoutes[next]==='cz'?'czech':'math';
+    archiveTarget('topics',topicRoutes[next]);
+  }
   showHint=false;
   selected=next==='session'&&!s?.exam?s?.draft?.[s.ids[s.index]]??null:null;
-  if(!options.fromHash && changed) history.pushState({route},'',next==='home'?location.pathname+location.search:'#'+next);
+  if(!options.fromHash && changed) history.pushState({route},'',next===defaultRoute?location.pathname+location.search:'#'+next);
   render();
   window.scrollTo(0,0);
   if(changed) enterMotion(next==='official'?el('archive').querySelector('.archive-header'):el('main'),{distance:next==='session'?0:6});
   if(options.focus!==false && !topicRoutes[next]) (next==='official'?el('archive').querySelector('h1'):el('main')).focus({preventScroll:true});
 }
 function navBack() {
-  const next=location.hash.slice(1)||'home';
+  const next=location.hash.slice(1)||defaultRoute;
   setRoute(next,{fromHash:true,focus:false});
 }
 function buttons(text, action, value='', cls='button primary') {
@@ -269,15 +274,15 @@ function home() {
   </div>`;
 }
 function practice() {
-  return heading('Trénink','Procvičování podle témat','Vyber si podtéma CERMAT nebo krátkou sadu vlastních úloh Odrazu.')+
-    `<div class="practice-controls">${segments([['all','Vše'],...subjectItems],filter,'filter','Předmět','practice-segments')}
-    <div class="row"><button type="button" class="text-button" data-go="practice-math">Podtémata CERMAT · Matematika</button><button type="button" class="text-button" data-go="practice-cz">Podtémata CERMAT · Čeština</button></div></div>`+
+  return `<header class="page-intro"><h1>Procvičování</h1><p>Vyber předmět a procvič si konkrétní téma.</p></header>
+    <div class="practice-controls">${segments(subjectItems,filter,'filter','Předmět','practice-segments')}
+    <div class="row"><button type="button" class="button outline" data-action="practice-cermat">Úlohy CERMAT podle tématu</button><button type="button" class="text-button" data-go="exams">Krátké testy Odraz</button></div></div>`+
     `<div id="practice-topics">${topicCards()}</div>`;
 }
 function topicCards() {
-  return Object.entries(subjects).filter(([id])=>filter==='all'||id===filter).map(([subject,s])=>{
+  return Object.entries(subjects).filter(([id])=>id===filter).map(([subject])=>{
     const group=Object.entries(topics).filter(([,t])=>t.subject===subject);
-    return `<section class="topic-group" aria-labelledby="topics-${subject}"><h2 id="topics-${subject}">${s.name}</h2>
+    return `<section class="topic-group" aria-labelledby="topics-${subject}"><h2 id="topics-${subject}">Vlastní úlohy Odrazu</h2>
       <div class="topic-grid">${group.map(([id,t])=>{
         const bank=questions.filter(q=>q.topic===id);
         const solved=bank.filter(q=>q.level!=='warmup' && state.stats[q.id]?.lastCorrect).length;
@@ -287,7 +292,7 @@ function topicCards() {
 }
 function examView() {
   return heading('Test nanečisto','Změř si síly.','Krátká zkouška z vlastních úloh Odrazu pro trénink tempa. Výsledek a řešení uvidíš po odevzdání.')+
-  `<div class="archive-modes"><button type="button" data-go="official">Oficiální termíny</button><span class="active-mode" aria-current="page">Krátké testy Odraz</span></div>`+
+  `<div class="archive-modes"><button type="button" data-go="practice">Zpět na procvičování</button><span class="active-mode" aria-current="page">Krátké testy Odraz</span></div>`+
   `<div class="exam-grid">${Object.entries(subjects).map(([id,s])=>`<article class="card exam-card"><span class="subject-icon ${s.color}">${icon(s.icon)}</span><h2>${s.name}</h2><p>${s.desc}</p><div class="exam-meta"><span>${icon('clipboard')} 12 úloh</span><span>${icon('clock')} 15 minut</span></div>${buttons('Spustit test','start','exam-'+id)}</article>`).join('')}</div>
   <section class="card exam-info"><h2>Jak test funguje</h2><ul><li>Mezi úlohami se můžeš vracet a měnit odpovědi.</li><li>Čas běží i při zavření stránky. Rozpracovaný test otevřeš z plánu.</li><li>Po vypršení času se test vyhodnotí. Vynechané úlohy si můžeš projít v řešení.</li></ul></section>`;
 }
@@ -523,9 +528,9 @@ document.addEventListener('click',event=>{
   if(go) {setRoute(go);return;}
   const s=state.active;
   switch(action){
-    case 'archive-home': archiveTarget('home');setRoute('official');break;
-    case 'archive-history': archiveTarget('history',value);setRoute('official');break;
-    case 'archive-topics': archiveTarget('topics');setRoute('official');break;
+    case 'archive-home': setRoute('official');break;
+    case 'archive-history': setRoute('official',{archiveView:'history',archiveSubject:value});break;
+    case 'practice-cermat': setRoute(filter==='czech'?'practice-cz':'practice-math');break;
     case 'fact-subject': {
       if(factSubject===value)break;
       factSubject=value;savedFact=null;factPage=8;

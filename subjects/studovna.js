@@ -15,6 +15,9 @@
 
   function report() {
     const next = app.matches('.paperview') ? 'paper' : app.matches('.homev') ? 'library' : 'content';
+    const mix = next==='library' && app.querySelector('.test-library > .mix-feature');
+    const years = next==='library' && app.querySelector('.test-library > .exam-index');
+    if (mix && years && mix.nextElementSibling===years) years.after(mix);
     if (next===layout) return;
     layout = next;
     parent.postMessage({type:'ODRAZ_ARCHIVE_LAYOUT',layout},location.origin);

@@ -7,6 +7,8 @@ const loadingText = document.getElementById('archive-loading-text');
 const retry = loading.querySelector('[data-archive-retry]');
 const subjectSwitch = section.querySelector('.archive-subjects');
 const subjectButtons = [...subjectSwitch.querySelectorAll('[data-archive-subject]')];
+const optionsMenu = section.querySelector('.archive-options');
+const returnToYears = section.querySelector('[data-archive-return]');
 const subjects = {
   math:{label:'Matematika',url:host.dataset.mathSrc},
   cz:{label:'Čeština',url:host.dataset.czSrc}
@@ -20,6 +22,10 @@ const frames = new Map();
 let selected = 'math';
 let presented;
 let pendingTarget = '';
+
+export function archiveSubject() {
+  return selected;
+}
 
 function remember(subject) {
   selected = subject;
@@ -74,6 +80,7 @@ function paint(signal=true) {
   const paper = visible && active?.layout==='paper';
   document.body.classList.toggle('archive-paper',paper);
   section.classList.toggle('is-paper',paper);
+  returnToYears.hidden = active?.layout!=='content';
 
   if (visible && active?.ready && pendingTarget) {
     const target = pendingTarget;
@@ -126,6 +133,7 @@ export function showArchive(visible) {
 }
 
 export function archiveTarget(target, subject) {
+  optionsMenu.open = false;
   pendingTarget = target;
   if (subject && Object.hasOwn(subjects,subject)) select(subject);
   paint(false);
@@ -141,8 +149,11 @@ function select(subject) {
 section.addEventListener('click',event=>{
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.archiveSubject) select(button.dataset.archiveSubject);
-  if (button.dataset.archiveTarget) archiveTarget(button.dataset.archiveTarget);
+  if (button.dataset.archiveSubject) archiveTarget('home',button.dataset.archiveSubject);
+  if (button.dataset.archiveTarget) {
+    if (optionsMenu.contains(button) || button===returnToYears) optionsMenu.querySelector('summary').focus();
+    archiveTarget(button.dataset.archiveTarget);
+  }
   if (button===retry) {
     const frame = frames.get(selected);
     if (frame && !frame.ready) {
@@ -155,7 +166,7 @@ subjectSwitch.addEventListener('keydown',event=>{
   if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
   event.preventDefault();
   const next = event.key==='Home' ? 'math' : event.key==='End' ? 'cz' : selected==='math' ? 'cz' : 'math';
-  select(next);
+  archiveTarget('home',next);
   subjectButtons.find(button=>button.dataset.archiveSubject===next).focus();
 });
 addEventListener('message',event=>{

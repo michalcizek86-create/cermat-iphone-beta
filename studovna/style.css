@@ -365,19 +365,19 @@ footer button { padding: 0; color: var(--blue); border: 0; background: none; tex
   border-bottom: 1px solid var(--line);
   flex: none;
 }
-.archive-heading, .archive-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.archive-controls { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
 .archive-intro h1 { font-size: clamp(1.72rem, 3.25vw, 3rem); }
 .archive-intro h1:focus { outline: none; }
 .archive-intro p { margin-top: 3px; color: var(--sub); }
 .archive-modes { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
-.archive-header .archive-modes { margin: 0; border-bottom-color: transparent; }
 .archive-modes :is(button, span) { min-height: 40px; padding: 7px 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--sub); font-size: .94rem; font-weight: 650; text-align: center; }
 .archive-modes .active-mode { border-color: var(--blue); color: var(--deep); }
 .archive-modes button:hover { background: var(--surface); color: var(--ink); }
-.archive-controls { margin-top: 8px; }
-.archive-tools { display: flex; align-items: center; gap: 1px 7px; flex-wrap: wrap; }
-.archive-tools button { min-height: 38px; padding: 4px 6px; border: 0; border-radius: var(--radius); color: var(--sub); background: none; font-weight: 640; }
-.archive-tools button:hover { color: var(--deep); background: var(--wash); }
+.archive-tools { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.archive-options summary { padding: 10px 0; color: var(--sub); font-size: .9rem; font-weight: 640; cursor: pointer; }
+.archive-menu { position: absolute; inset: 100% 0 auto auto; display: grid; min-width: 178px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 3px 12px #2525251a; }
+.archive-menu button { min-height: 44px; padding: 5px 9px; border: 0; border-radius: var(--radius); color: var(--ink); background: none; text-align: left; }
+.archive-menu button:hover { background: var(--wash); }
 .archive-frames { position: relative; flex: 1; min-height: 0; }
 .archive-frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 #archive-loading { position: absolute; top: 16px; left: var(--inset); right: auto; max-width: calc(100% - 2 * var(--inset)); z-index: 1; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
@@ -620,11 +620,9 @@ dialog::backdrop { background: #25252555; }
   .body[data-route=official] #top { display: none; }
   .archive-paper .body[data-route=official] { height: 100dvh; }
   .archive-header { padding-block: calc(8px + env(safe-area-inset-top)) 4px; }
-  .archive-heading { gap: 2px 8px; }
-  .archive-intro p { display: none; }
+  .archive-intro p { font-size: .9rem; }
   .archive-controls { margin-top: 4px; }
-  .archive-tools button { min-height: 35px; padding-inline: 3px; font-size: .88rem; }
-  .archive-header .archive-modes { gap: 1px 5px; }
+  .archive-options summary { min-height: 44px; }
   .archive-modes :is(button, span) { min-height: 35px; padding: 5px 6px; }
   .topic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .study-head .eyebrow { font-size: .78rem; }
