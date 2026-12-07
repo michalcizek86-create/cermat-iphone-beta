@@ -24,8 +24,9 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char=>({'&':'&amp;'
 const key = 'odraz-studovna-v1';
 const defaultRoute = 'home';
 const nav = [
+  ['home','home','Můj plán','Plán'],
   ['official','clipboard','Testy CERMAT','Testy'],['practice','target','Procvičovat','Trénink'],
-  ['home','home','Můj plán','Plán'],['mistakes','loop','Chyby','Chyby'],
+  ['mistakes','loop','Chyby','Chyby'],
   ['progress','chart','Můj pokrok','Pokrok']
 ];
 const lookup = new Map(questions.map(q=>[q.id,q]));
@@ -248,19 +249,22 @@ function home() {
         trainingButton('Pokračovat','resume')+buttons('Nový denní trénink','start','daily','text-button'):
         trainingButton('Spustit trénink','start','daily')}</div>
     </section>
-    <section class="home-topic-section" aria-labelledby="home-topics-title">
-      <h2 id="home-topics-title">Procvičování podle témat</h2>
-      <div class="home-choices">
-        ${Object.entries(subjects).map(([id,subject])=>`<button type="button" class="home-choice" data-action="subject" data-value="${id}">
-          <span class="home-topic-icon" aria-hidden="true">${topicBadges[id]}</span>
-          <span><strong>${subject.name}</strong><small>${subject.desc}</small></span><span class="home-choice-plus" aria-hidden="true">+</span>
-        </button>`).join('')}
-        <button type="button" class="home-choice home-archive" data-action="archive-home">
-          <span><strong>Oficiální testy CERMAT</strong><small>Původní zadání, časový limit a pracovní papír.</small></span>
-          <span class="home-choice-plus" aria-hidden="true">+</span>
-        </button>
-      </div>
-    </section>
+    <div class="home-shortcuts">
+      <button type="button" class="home-choice home-archive" data-go="official">
+        <span class="home-topic-icon">${icon('clipboard')}</span>
+        <span><strong>Oficiální testy CERMAT</strong><small>Původní zadání, časový limit a pracovní papír.</small></span>
+        <span class="home-choice-plus" aria-hidden="true">→</span>
+      </button>
+      <section class="home-topic-section" aria-labelledby="home-topics-title">
+        <h2 id="home-topics-title">Procvičování podle témat</h2>
+        <div class="home-choices">
+          ${Object.entries(subjects).map(([id,subject])=>`<button type="button" class="home-choice" data-action="subject" data-value="${id}">
+            <span class="home-topic-icon" aria-hidden="true">${topicBadges[id]}</span>
+            <span><strong>${subject.name}</strong><small>${subject.desc}</small></span><span class="home-choice-plus" aria-hidden="true">+</span>
+          </button>`).join('')}
+        </div>
+      </section>
+    </div>
     <section class="weekly home-week" aria-labelledby="home-week-title">
       <h2 id="home-week-title">Tento týden</h2>
       <div class="days">${week().map(({key,label,day})=>{const did=studyToday(key);return `<div class="day ${key===date?'today':''} ${did.sessions.length?'did':''}" aria-label="${esc(longDate(day))}${did.sessions.length?', procvičeno':''}"><span>${label}</span><strong>${did.sessions.length?icon('check'):day.getDate()}</strong></div>`;}).join('')}</div>
@@ -528,7 +532,6 @@ document.addEventListener('click',event=>{
   if(go) {setRoute(go);return;}
   const s=state.active;
   switch(action){
-    case 'archive-home': setRoute('official');break;
     case 'archive-history': setRoute('official',{archiveView:'history',archiveSubject:value});break;
     case 'practice-cermat': setRoute(filter==='czech'?'practice-cz':'practice-math');break;
     case 'fact-subject': {
