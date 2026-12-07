@@ -3,19 +3,63 @@ html[data-studovna] .homev .topnav .tn-in,
 html[data-studovna] .subject-switch,
 html[data-studovna] .homev .notebook-hero,
 html[data-studovna] .homev .library-heading,
+html[data-studovna]:not([data-archive-panel="mix"]) .homev .mix-feature,
+html[data-studovna]:not([data-archive-panel="progress"]) .homev .notebook-margin,
 html[data-studovna] .homev .notebook-margin > :not(.notebook-progress),
 html[data-studovna] .homev .topic-home,
 html[data-studovna] .homev .study-footer,
+html[data-studovna] #pwa-download-note,
 html[data-studovna] :is(.folio-brand,.folio-links) { display: none !important; }
 
 html[data-studovna] .homev .sbar:not([hidden]) { margin: 0 0 12px; }
 html[data-studovna] .homev .notebook-layout { display: block; }
 html[data-studovna] .homev .notebook-margin { margin-top: 20px; padding: 0; border: 0; }
 html[data-studovna] .homev .test-library { margin-top: 0; }
-html[data-studovna] main.homev { max-width: 1150px; padding-top: 14px; }
+html[data-studovna] main.homev { width: min(940px, 100% - 2 * clamp(14px, 4vw, 42px)); max-width: none; padding: 14px 0 0; }
 html[data-studovna] main:not(.paperview) { padding-inline: clamp(12px,3vw,36px); }
+html[data-studovna] main.homev:not(.paperview) { padding-inline: 0; }
 html[data-studovna] .homev .exam-index + .mix-feature { margin-top: 20px; }
 html[data-studovna] .homev .notebook-mix { border-radius: 12px; }
+
+html[data-studovna] .exam-index-heading { justify-content: flex-start; align-items: center; gap: 10px; }
+html[data-studovna] .exam-index-heading label { color: var(--tx); font-weight: 650; white-space: nowrap; }
+html[data-studovna] #archive-exam-year {
+  width: auto;
+  min-width: 103px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background-color: var(--card);
+  color: var(--tx);
+  font: inherit;
+}
+html[data-studovna] .exam-index .year-grid { border: 0; }
+html[data-studovna] .exam-index .year-card { border: 0; }
+html[data-studovna] .exam-index :is([hidden], .year-card > summary, .term-main > .mut) { display: none !important; }
+html[data-studovna] .exam-index .year-terms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; background: none; }
+html[data-studovna] .exam-index .year-term {
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 10px;
+  min-height: 96px;
+  padding: 12px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--card);
+}
+html[data-studovna] .exam-index .term-main { grid-row: auto; }
+html[data-studovna] .exam-index .term-main h5 { font-size: 1.06rem; }
+html[data-studovna] .exam-index .term-review { margin-top: 4px; font-size: .76rem; }
+html[data-studovna] .exam-index .term-score { grid-area: auto; margin-top: 4px; text-align: left; }
+html[data-studovna] .exam-index .term-score > span { display: inline; margin-right: 4px; }
+html[data-studovna] .exam-index .term-actions { grid-area: auto; display: grid; justify-items: stretch; }
+html[data-studovna] .exam-index .term-actions:empty { display: none; }
+html[data-studovna] .exam-index .term-actions button { min-width: 84px; min-height: 44px; font-size: .88rem; }
+
+@media (max-width: 760px) {
+  html[data-studovna] .exam-index .year-terms { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  html[data-studovna] .exam-index .year-term { min-height: 84px; padding: 9px 11px; }
+}
 
 html[data-studovna] .paperview:has(.folio-columns) .workspace-top {
   grid-template-areas: "back title save timer finish";

@@ -359,13 +359,15 @@ footer button { padding: 0; color: var(--blue); border: 0; background: none; tex
 /* Archive */
 .archive { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .archive-header {
-  width: min(var(--max-width), 100% - 2 * var(--inset));
+  width: min(940px, 100% - 2 * clamp(14px, 4vw, 42px));
   margin-inline: auto;
-  padding-block: 13px 9px;
+  padding-block: 23px 12px;
   border-bottom: 1px solid var(--line);
   flex: none;
 }
 .archive-controls { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+.archive-intro { display: flex; align-items: center; gap: 10px; }
+.archive-mark { display: none; }
 .archive-intro h1 { font-size: clamp(1.72rem, 3.25vw, 3rem); }
 .archive-intro h1:focus { outline: none; }
 .archive-intro p { margin-top: 3px; color: var(--sub); }
@@ -619,9 +621,10 @@ dialog::backdrop { background: #25252555; }
   .body[data-route=official] { height: calc(100dvh - 56px - env(safe-area-inset-bottom)); }
   .body[data-route=official] #top { display: none; }
   .archive-paper .body[data-route=official] { height: 100dvh; }
-  .archive-header { padding-block: calc(8px + env(safe-area-inset-top)) 4px; }
+  .archive-header { padding-block: calc(10px + env(safe-area-inset-top)) 8px; }
+  .archive-mark { display: block; }
   .archive-intro p { font-size: .9rem; }
-  .archive-controls { margin-top: 4px; }
+  .archive-controls { gap: 4px 8px; }
   .archive-options summary { min-height: 44px; }
   .archive-modes :is(button, span) { min-height: 35px; padding: 5px 6px; }
   .topic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }

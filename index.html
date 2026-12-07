@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="cermat-edition" content="student">
-  <meta name="cermat-release" content="af8cd900c7dfcd51">
+  <meta name="cermat-release" content="46466f46f80464d1">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="96x96" href="./icons/odraz-96.png">
   <link rel="stylesheet" href="./subjects/worksheet.css?v=68d724580f17">
-  <link rel="stylesheet" href="./studovna/style.css?v=ea0ee424917e">
+  <link rel="stylesheet" href="./studovna/style.css?v=ef3d0995a3e8">
   <link rel="stylesheet" href="./subjects/typography.css?v=5fe1f50cbad6">
   <link rel="stylesheet" href="./subjects/palette.css?v=2b8869741bf6">
   <link rel="stylesheet" href="./subjects/odraz-colors.css?v=3df64e80536d">
@@ -26,7 +26,7 @@
   <script defer src="./subjects/worksheet.js"></script>
   <script defer src="./js/paper-editor.9b3f1cf1ff6a.js"></script>
   <script defer src="./subjects/update.js?v=94a0bb7b7ed0"></script>
-  <script type="module" src="./studovna/app.js?v=b9ecca66c0b5"></script>
+  <script type="module" src="./studovna/app.js?v=8e9272b4967c"></script>
 </head>
 <body>
   <a class="skip" href="#main">Přeskočit na obsah</a>
@@ -36,7 +36,10 @@
       <main id="main" tabindex="-1"></main>
       <section id="archive" class="archive" hidden aria-label="Oficiální testy CERMAT">
         <header class="archive-header">
-          <div class="archive-intro"><h1 tabindex="-1">Testy CERMAT</h1><p>Přijímačky na střední školy · 9. třída</p></div>
+          <div class="archive-intro">
+            <img class="archive-mark" src="./icons/odraz-96.png" width="38" height="38" alt="">
+            <div><h1 tabindex="-1">Testy CERMAT</h1><p>Přijímačky na střední školy · 9. třída</p></div>
+          </div>
           <div class="archive-controls">
             <div class="segmented archive-subjects" style="--segments:2;--segment:0" role="group" aria-label="Předmět">
               <button type="button" data-archive-subject="math" aria-pressed="true">Matematika</button><button type="button" data-archive-subject="cz" aria-pressed="false">Čeština</button>
@@ -48,6 +51,7 @@
                 <div class="archive-menu">
                   <button type="button" data-archive-target="search">Hledat test</button>
                   <button type="button" data-archive-target="history">Historie testů</button>
+                  <button type="button" data-archive-target="mix">Náhodný mix</button>
                   <button type="button" data-archive-target="progress">Statistiky testů</button>
                   <button type="button" data-archive-target="settings">Nastavení archivu</button>
                 </div>
@@ -55,7 +59,7 @@
             </div>
           </div>
         </header>
-        <div class="archive-frames" id="archive-frames" data-math-src="./matematika.html?studovna=1&amp;v=e97946b9b778" data-cz-src="./cestina/index.html?studovna=1&amp;v=acf91d03b60d">
+        <div class="archive-frames" id="archive-frames" data-math-src="./matematika.html?studovna=1&amp;v=a7a3f5cef5f6" data-cz-src="./cestina/index.html?studovna=1&amp;v=88675eb373e4">
           <div id="archive-loading" hidden>
             <p id="archive-loading-text" role="status">Načítám archiv testů…</p>
             <button class="button outline" type="button" data-archive-retry hidden>Zkusit znovu</button>
