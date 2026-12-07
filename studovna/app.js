@@ -22,7 +22,7 @@ const icons = {
 const icon = (name, cls='') => `<svg class="${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const key = 'odraz-studovna-v1';
-const defaultRoute = 'official';
+const defaultRoute = 'home';
 const nav = [
   ['official','clipboard','Testy CERMAT','Testy'],['practice','target','Procvičovat','Trénink'],
   ['home','home','Můj plán','Plán'],['mistakes','loop','Chyby','Chyby'],
@@ -119,7 +119,7 @@ function paintChrome() {
   if (!el('top').children.length) {
     el('mobile').innerHTML=navLinks(true);
     el('top').innerHTML=`<div class="top-inner">
-      <button class="brand" type="button" data-go="official" aria-label="Odraz, testy CERMAT"><img src="./icons/odraz-96.png" width="40" height="40" alt=""><span><strong>Odraz</strong><small>Přijímačky · 9. třída</small></span></button>
+      <button class="brand" type="button" data-go="home" aria-label="Odraz, můj plán"><img src="./icons/odraz-96.png" width="40" height="40" alt=""><span><strong>Odraz</strong><small>Přijímačky · 9. třída</small></span></button>
       <nav class="top-nav" aria-label="Hlavní navigace">${navLinks()}</nav>
     </div>`;
   }
