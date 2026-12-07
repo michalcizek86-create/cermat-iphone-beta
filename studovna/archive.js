@@ -125,8 +125,9 @@ export function showArchive(visible) {
   paint();
 }
 
-export function archiveTarget(target) {
+export function archiveTarget(target, subject) {
   pendingTarget = target;
+  if (subject && Object.hasOwn(subjects,subject)) select(subject);
   paint(false);
 }
 

@@ -55,14 +55,51 @@ function algv(s,x,y){s=String(s).toLowerCase().replace(/[·∙×]/g,'*').replace
  if(!/^[0-9xy+\-*/().]+$/.test(s)||!/[xy]/.test(s))return NaN;
  s=s.replace(/(\d|\))(?=[xy(])/g,'$1*').replace(/([xy])(?=[xy\d(])/g,'$1*');s=pw(s);if(s===null)return NaN;
  try{const v=Function('x','y','"use strict";return ('+s+')')(x,y);return typeof v==='number'&&isFinite(v)?v:NaN}catch(e){return NaN}}
-function sameAns(q,a,alt){a=String(a).replace(/^\s*[xy]\s*=\s*/i,'');if(norm(a)===norm(alt))return true;
- if(/Rozložte na součin|vytkněte/i.test(q.text||'')){const z=t=>norm(t).replace(/[·∙*]/g,'');return z(a)===z(alt)}
- if(!/zlomk/i.test(q.text||'')){const u=numv(a),v=numv(alt);if(!isNaN(u)&&!isNaN(v)&&Math.abs(u-v)<1e-9)return true}
- let ok=true,any=false;for(const[p,r]of[[1.3,.7],[2.1,-1.4],[-.6,3.2]]){const u=algv(a,p,r),v=algv(alt,p,r);if(isNaN(u)||isNaN(v)){ok=false;break}any=true;if(Math.abs(u-v)>1e-7*Math.max(1,Math.abs(v))){ok=false;break}}
- return ok&&any}
+const answerUnits=/(?:%|kč|°|(?:km|dm|cm|mm|m)[²³23]?|ml|l|kg|g|hodin(?:y)?|h|minut(?:y)?|min|s)$/i;
+function numericForm(value){
+ const unit=String(value).trim().match(answerUnits)?.[0]||'';
+ const number=unit?String(value).trim().slice(0,-unit.length):String(value);
+ const token=unit.toLowerCase().replace('²','2').replace('³','3').replace(/^hodin(y)?$/,'h').replace(/^minut(y)?$/,'min');
+ return {number:numv(number),token,raw:number};
+}
+function fractionInLowestTerms(raw){
+ const parts=raw.trim().replace(/[−–]/g,'-').match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
+ if(!parts||Number(parts[2])===0)return false;
+ let left=Math.abs(Number(parts[1])),right=Number(parts[2]);
+ if(!Number.isSafeInteger(left)||!Number.isSafeInteger(right))return false;
+ while(right)[left,right]=[right,left%right];
+ return left===1;
+}
+function sameAns(q,a,alt){
+ const text=q.text||'';
+ a=String(a).replace(/^\s*[xy]\s*=\s*/i,'');
+ const input=numericForm(a),expected=numericForm(alt);
+ if(Number.isFinite(input.number)&&Number.isFinite(expected.number)){
+   const stated=text.match(/\bv\s+(km|dm|cm|mm|m|ml|l|kg|g|min|h|s)([²³23])?(?=[\s.,;:?]|$)/i);
+   const target=expected.token||(stated?numericForm('0 '+stated[0].slice(2)).token:'')||(/procent/i.test(text)?'%':'');
+   if(input.token&&input.token!==target)return false;
+   if(/základním tvaru/i.test(text)&&!fractionInLowestTerms(input.raw))return false;
+   if(/zlomk/i.test(text)&&!input.raw.includes('/')&&String(alt).includes('/'))return false;
+   return Math.abs(input.number-expected.number)<1e-9;
+ }
+ if(norm(a)===norm(alt))return true;
+ if(/Rozložte na součin|vytkněte/i.test(text)){
+   const withoutProduct=t=>norm(t).replace(/[·∙*]/g,'');
+   return withoutProduct(a)===withoutProduct(alt);
+ }
+ return [[1.3,.7],[2.1,-1.4],[-.6,3.2]].every(([p,r])=>{
+   const u=algv(a,p,r),v=algv(alt,p,r);
+   return Number.isFinite(u)&&Number.isFinite(v)&&Math.abs(u-v)<=1e-7*Math.max(1,Math.abs(v));
+ });
+}
 function weakTopics(){const t=stats.__tp||{};return Object.entries(t).filter(([k,v])=>v[1]>=2&&v[0]/v[1]<.75).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(x=>x[0])}
-function startWeak(){const wk=weakTopics();if(!wk.length)return;const pool=[];tests.forEach(t=>t.questions.forEach(q=>{if(q.type!=='draw'&&q.type!=='manual'&&wk.includes(topicOf(q)))pool.push(q)}));
- if(!pool.length)return;startT({id:'weak',title:'Slabá místa: '+wk.slice(0,3).join(', '),minutes:0,shuffle:false,temp:true,questions:pool.sort(()=>Math.random()-.5).slice(0,12).map(q=>Object.assign({},q,{no:''}))})}
+function startWeak(){
+ const wk=weakTopics();if(!wk.length)return;
+ const pool=mixPool().filter(entry=>wk.includes(topicOf(entry.question))&&entry.question.type!=='draw');
+ if(!pool.length)return;
+ const questions=CermatTopics.choose(pool,12).map(entry=>CermatTopics.practiceQuestion(entry,true));
+ startT({id:'weak',title:'Slabá místa: '+wk.slice(0,3).join(', '),minutes:0,shuffle:false,temp:true,questions});
+}
 function overview(){const tp=stats.__tp||{},ks=Object.keys(tp).filter(k=>tp[k][1]>0).sort((a,b)=>tp[a][0]/tp[a][1]-tp[b][0]/tp[b][1]);
  const st=stats.__st||{n:0,last:''},dy=stats.__day||{d:'',n:0},today=dk(new Date()),n=dy.d===today?dy.n:0,sk=(st.last===today||st.last===dk(new Date(Date.now()-864e5)))?st.n:0;
  return CermatUI.progress({metrics:[{value:sk,label:'dní v řadě'},{value:n+'/'+goal(),label:'úloh dnes'}],label:'Denní cíl',max:goal(),value:Math.min(n,goal()),description:ks.length?'Každý vyřešený příklad se počítá.':'Po prvním testu se tu ukáže, která témata ti jdou a která ne.',topics:ks.slice(0,6).map(k=>{const p=Math.round(tp[k][0]/tp[k][1]*100);return `<div class="tp${p<75?' w':''}"><span>${esc(k)}</span><div class="bar"><i style="width:${p}%"></i></div><b>${p} %</b></div>`;}).join(''),action:weakTopics().length?'<button class="p" onclick="startWeak()">Procvičit slabá místa</button>':''});}
@@ -160,8 +197,15 @@ document.addEventListener('click',e=>{document.querySelectorAll('.dd[open]').for
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',SHUF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 function tpts(t){return t.questions.reduce((a,q)=>a+(q.type==='series'?(q.officialScoring?q.officialScoring.max:q.stmts.length):(q.points||1)),0)}
 
-function mixPool(){const seen=new Set(),o=[];tests.forEach(t=>t.questions.forEach(q=>{if(q.type==='manual'||/předchozí/i.test(q.text||''))return;const k=(q.text||'')+q.type;if(seen.has(k))return;seen.add(k);o.push(q)}));return o}
-function startMix(n){const pool=mixPool();if(!pool.length)return;const pick=pool.sort(()=>Math.random()-.5).slice(0,Math.min(n,pool.length));startT({id:'mix',title:'Náhodný mix',minutes:Math.max(10,Math.round(pick.length*1.2)),shuffle:false,temp:true,questions:pick.map(q=>Object.assign({},q,{no:''}))})}
+function mixPool(){
+ CermatPractice.refresh();
+ return CermatPractice.catalog.mix();
+}
+function startMix(n){
+ const pool=mixPool();if(!pool.length)return;
+ const questions=CermatTopics.choose(pool,n).map(entry=>CermatTopics.practiceQuestion(entry,true));
+ startT({id:'mix',title:'Náhodný mix',minutes:Math.max(10,Math.round(questions.length*1.2)),shuffle:false,temp:true,questions});
+}
 function randTest(){startMix(getP().mix||20)}
 function mixCard(){const n=getP().mix||20,minutes=Math.max(10,Math.round(n*1.2));return CermatUI.mix({meta:`Přibližně ${minutes} min`,actions:`<button class="p" onclick="startMix(${n})">Spustit ${n} úloh</button><button onclick="startMix(10)" aria-label="Spustit mix 10 úloh" title="Spustit mix 10 úloh">10</button><button onclick="startMix(30)" aria-label="Spustit mix 30 úloh" title="Spustit mix 30 úloh">30</button>`});}
 function save(){if(storeReady)return CermatStudent.persist(CermatUpgrade.store);}
@@ -184,7 +228,7 @@ function run(){return `<h1>${esc(cur.title)}</h1>${cur.sheet?'<p class="mut">Zad
  const mx=q.type==='series'?(q.officialScoring?q.officialScoring.max:q.stmts.length):q.points;
  return `<div class="card"><h2>${i+1}. ${esc(q.text)} <span class="mut">(${mx} b.)</span></h2>${b}${tools(q)}</div>`}).join('')+`<button class="p" onclick="finish()">Odevzdat test</button>`}
 const norm=s=>String(s).toLowerCase().replace(/[−–]/g,'-').replace(/\s+/g,'').replace(',','.');
-function officialReview(q){return q.type==='manual'||!!(cur?.auditVersion&&q.reviewOfficial)}
+function officialReview(q){return q.type==='manual'||!!(q.source?.authority==='CERMAT'&&q.reviewOfficial)}
 // These printed fractions were flattened by the PDF extractor. Keep the
 // source data and saved fingerprints intact and normalize at grading time.
 const verifiedFractionKeys = new Map([
@@ -209,12 +253,12 @@ function grade(q,a){
  let ok=false;if(a!==undefined&&a!==''){ok=q.type==='choice'?a===q.correct:shortKey(q).split('|').some(x=>sameAns(q,a,x))}
  return[ok?q.points:0,q.points]}
 function finish(hasWorking=()=>false){clearInterval(timerId);let got=0,tot=0;const imgs={};for(const id in wp){const P=wp[id];if(P&&P.strokes.length&&P.cv.width)imgs[id]=P.cv.toDataURL('image/png')}
- const rows=qs.map(q=>{const a=ans[q.id],answered=Array.isArray(a)?a.some(x=>String(x??'').trim()):String(a??'').trim();let[g,m]=grade(q,a),pend=q.type==='draw'||officialReview(q)&&(answered||hasWorking(q.id)),auto=0,msg='';
+ const rows=qs.map(q=>{const a=ans[q.id],answered=Array.isArray(a)?a.some(x=>String(x??'').trim()):String(a??'').trim();let[g,m]=grade(q,a),pend=(q.type==='draw'||officialReview(q))&&(answered||hasWorking(q.id)||wp[q.id]?.strokes?.length),auto=0,msg='';
   pend=!!pend;
   if(pend&&getP().auto!==false){const P=wp[q.id],r=checkDraw(q,P?P.strokes:[],strMult());if(r){pend=false;auto=1;msg=r.msg;g=r.ok?q.points:0}}
-  got+=g;tot+=m;return{q,a,g,m,pend,auto,msg}});
+  got+=g;tot+=m;return{q,a,g,m,pend,answered:!!(answered||hasWorking(q.id)||wp[q.id]?.strokes?.length),auto,msg}});
  const pct=tot?Math.round(got/tot*100):0;
- {const tp=stats.__tp=stats.__tp||{};let an=0;rows.forEach(r=>{if(r.pend)return;const k=topicOf(r.q),v=tp[k]=tp[k]||[0,0];v[1]++;if(r.g===r.m)v[0]++;if(v[1]>30){v[0]*=.8;v[1]*=.8}if(r.a!==undefined&&r.a!==''&&!(Array.isArray(r.a)&&!r.a.length))an++});
+ {const tp=stats.__tp=stats.__tp||{};let an=0;rows.forEach(r=>{if(r.pend||!r.answered)return;const k=topicOf(r.q),v=tp[k]=tp[k]||[0,0];v[1]++;if(r.g===r.m)v[0]++;if(v[1]>30){v[0]*=.8;v[1]*=.8}if(r.a!==undefined&&r.a!==''&&!(Array.isArray(r.a)&&!r.a.length))an++});
   const today=dk(new Date()),yd=dk(new Date(Date.now()-864e5)),st=stats.__st=stats.__st||{n:0,last:''};if(st.last!==today){st.n=st.last===yd?st.n+1:1;st.last=today}
   const dy=stats.__day=stats.__day||{d:'',n:0};if(dy.d!==today){dy.d=today;dy.n=0}dy.n+=an;save()}
  if(!cur.temp&&(!cur.auditVersion||!rows.some(r=>r.pend))){const s=stats[cur.id]||{best:0};stats[cur.id]={last:pct,best:Math.max(s.best,pct)};save()}
@@ -223,11 +267,11 @@ function det0(r){const q=r.q,a=r.a;
  if(q.type==='series')return q.stmts.map((s,k)=>{const o=(a||[])[k]===s.a;return `<div class="${o?'ok':'bad'}">${o?'✓':'✗'} ${esc(s.t)} — správně: <b>${s.a?'ANO':'NE'}</b>${(a||[])[k]===undefined?' (bez odpovědi)':''}</div>`}).join('');
  const mine=a===undefined||a===''?'— bez odpovědi —':q.type==='choice'?L[a]+') '+esc(q.options[a]):esc(a);
  const good=q.type==='choice'?L[q.correct]+') '+esc(q.options[q.correct]):esc(shortKey(q).split('|').join(' / '));
- return `<div class="${r.g?'ok':'bad'}">${r.g?'✓ Správně':'✗ Špatně'} — tvoje odpověď: ${mine}</div>${r.g?'':`<div>Správně: <b>${good}</b></div>`}`}
+ return `<div class="${r.g?'ok':'bad'}">${r.g?'✓ Správně':CermatTopics.hasAnswer(a)?'✗ Špatně':'Vynecháno'} — tvoje odpověď: ${mine}</div><div>Správná odpověď: <b>${good}</b></div>`}
 function result(){const w=res.rows.filter(r=>r.g<r.m);return `<h1>Výsledek</h1><div class="card"><div class="big ${res.pct>=50?'ok':'bad'}">${res.pct} %</div><div class="mut">${res.got} z ${res.tot} bodů</div></div>`+
 res.rows.map((r,i)=>`<div class="card"><h2>${esc(r.q.no||String(i+1))}. ${esc(r.q.text)} <span class="mut">(${r.pend?'?':r.g}/${r.m} b.)</span></h2>${det(r,i)}${r.g<r.m&&!r.pend&&r.q.hint?'<div class="hintbox" style="margin-top:10px"><b>Nápověda:</b> '+esc(r.q.hint)+'</div>':''}</div>`).join('')+
 `<div class="row"><button class="p" onclick="startT(cur)">Zkusit znovu</button>${w.length?`<button onclick="retryW()">Procvičit jen chyby (${w.length})</button>`:''}<button onclick="go('home')">Zpět na testy</button></div>`}
-function retryW(){const w=res.rows.filter(r=>r.g<r.m).map(r=>r.q);startT({id:cur.id+'-r',title:cur.title+' – chyby',minutes:0,shuffle:false,temp:true,questions:w})}
+function retryW(){const w=res.rows.filter(r=>r.g<r.m&&!r.pend&&(r.manual||r.answered||CermatTopics.hasAnswer(r.a))).map(r=>r.q);startT({id:cur.id+'-r',title:cur.title+' – chyby',minutes:0,shuffle:false,temp:true,questions:w})}
 
 function tools(q){return `<div class="row" style="margin-top:10px">${q.hint?`<button onclick="togHint('${q.id}')">Nápověda</button>`:''}</div>${q.hint?`<div id="h-${q.id}" class="hintbox" hidden>${esc(q.hint)}</div>`:''}`}
 function togHint(id){const e=document.getElementById('h-'+id);e.hidden=!e.hidden;if(!e.hidden)hints.add(id)}

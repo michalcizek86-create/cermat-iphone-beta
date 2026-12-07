@@ -28,7 +28,9 @@ const nav = [
   ['progress','chart','Můj pokrok','Pokrok']
 ];
 const lookup = new Map(questions.map(q=>[q.id,q]));
-const routes = new Set([...nav.map(([id])=>id),'exams','facts','session','results']);
+const topicRoutes = {'practice-math':'math','practice-cz':'cz'};
+const routes = new Set([...nav.map(([id])=>id),...Object.keys(topicRoutes),'exams','facts','session','results']);
+const isArchiveRoute = value => value==='official'||Object.hasOwn(topicRoutes,value);
 const initial = {settings:{minutes:10,date:'',name:''},history:[],stats:{},active:null,result:null};
 let state;
 try {
@@ -120,7 +122,7 @@ function paintChrome() {
       <nav class="top-nav" aria-label="Hlavní navigace">${navLinks()}</nav>
     </div>`;
   }
-  const active=route==='exams'?'official':route==='session'||route==='results'?'practice':route;
+  const active=route==='exams'?'official':route==='session'||route==='results'||topicRoutes[route]?'practice':route;
   for (const button of document.querySelectorAll('.top-nav [data-go],#mobile [data-go]')) {
     if (button.dataset.go===active) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
@@ -137,13 +139,14 @@ function setRoute(next, options={}) {
   }
   const changed=route!==next || !el('top').children.length;
   route=next;
+  if (topicRoutes[next] && changed) archiveTarget('topics',topicRoutes[next]);
   showHint=false;
-  selected=null;
+  selected=next==='session'&&!s?.exam?s?.draft?.[s.ids[s.index]]??null:null;
   if(!options.fromHash && changed) history.pushState({route},'',next==='home'?location.pathname+location.search:'#'+next);
   render();
   window.scrollTo(0,0);
   if(changed) enterMotion(next==='official'?el('archive').querySelector('.archive-header'):el('main'),{distance:next==='session'?0:6});
-  if(options.focus!==false) (next==='official'?el('archive').querySelector('h1'):el('main')).focus({preventScroll:true});
+  if(options.focus!==false && !topicRoutes[next]) (next==='official'?el('archive').querySelector('h1'):el('main')).focus({preventScroll:true});
 }
 function navBack() {
   const next=location.hash.slice(1)||'home';
@@ -266,9 +269,9 @@ function home() {
   </div>`;
 }
 function practice() {
-  return heading('Trénink','Procvičování podle témat','Vyber si téma. Po každé odpovědi uvidíš vysvětlení.')+
+  return heading('Trénink','Procvičování podle témat','Vyber si podtéma CERMAT nebo krátkou sadu vlastních úloh Odrazu.')+
     `<div class="practice-controls">${segments([['all','Vše'],...subjectItems],filter,'filter','Předmět','practice-segments')}
-    ${buttons('Témata z úloh CERMAT','archive-topics','','text-button')}</div>`+
+    <div class="row"><button type="button" class="text-button" data-go="practice-math">Podtémata CERMAT · Matematika</button><button type="button" class="text-button" data-go="practice-cz">Podtémata CERMAT · Čeština</button></div></div>`+
     `<div id="practice-topics">${topicCards()}</div>`;
 }
 function topicCards() {
@@ -277,8 +280,8 @@ function topicCards() {
     return `<section class="topic-group" aria-labelledby="topics-${subject}"><h2 id="topics-${subject}">${s.name}</h2>
       <div class="topic-grid">${group.map(([id,t])=>{
         const bank=questions.filter(q=>q.topic===id);
-        const solved=bank.filter(q=>state.stats[q.id]?.lastCorrect).length;
-        return `<article class="card topic"><h3>${t.name}</h3><p>${t.tip}</p><div class="topic-bottom"><span>${tasks(bank.length)}${solved?` · ${solved} zvládnuto`:''}</span>${buttons('Procvičit','start',id,'button outline')}</div></article>`;
+        const solved=bank.filter(q=>q.level!=='warmup' && state.stats[q.id]?.lastCorrect).length;
+        return `<article class="card topic"><h3>${t.name}</h3><p>${t.tip}</p><div class="topic-bottom"><span>${tasks(bank.filter(q=>!q.level || q.level!=='warmup').length)}${solved?` · ${solved} zvládnuto`:''}</span>${buttons('Rozcvička','start','warmup-'+id,'text-button')}${buttons('Procvičit','start',id,'button outline')}</div></article>`;
       }).join('')}</div></section>`;
   }).join('');
 }
@@ -290,9 +293,10 @@ function examView() {
 }
 function mistakeView() {
   const pending=missed(), grouped=Object.entries(topics).map(([id,t])=>({t,items:pending.filter(q=>q.topic===id)})).filter(group=>group.items.length);
-  return heading('Opakování','Deník chyb.','Sem se ukládají úlohy, ve kterých ses spletl/a. Po úspěšném opakování z deníku zmizí.')+
+  return heading('Opakování','Deník chyb.','Sem se ukládají chyby z krátkých tréninků Odrazu. Chyby z archivu najdeš v rozboru jednotlivých pokusů.')+
+    `<div class="row">${buttons('Historie matematiky CERMAT','archive-history','math','text-button')}${buttons('Historie češtiny CERMAT','archive-history','cz','text-button')}</div>`+
     (pending.length?`<section class="card review-list"><div class="section-head"><h2>${tasks(pending.length)} k zopakování</h2>${buttons('Spustit opakování','start','review')}</div>
-    ${grouped.map(({t,items})=>`<details><summary><strong>${t.name}</strong><span>${tasks(items.length)}</span></summary><ul>${items.map(q=>`<li>${esc(q.prompt)}</li>`).join('')}</ul></details>`).join('')}</section>`:
+    ${grouped.map(({t,items})=>`<details><summary><strong>${t.name}</strong><span>${tasks(items.length)}</span></summary><ul>${items.map(q=>`<li>${esc(q.prompt)} · Vlastní úloha Odrazu</li>`).join('')}</ul></details>`).join('')}</section>`:
     `<section class="card empty"><span class="subject-icon lavender">${icon('loop')}</span><h2>V deníku zatím nic není.</h2><p>Po tréninku se sem můžeš vrátit a zkusit těžší úlohy znovu.</p><button class="button primary" data-go="practice">Vybrat téma</button></section>`);
 }
 function progressView() {
@@ -324,7 +328,7 @@ function start(mode,replace=false) {
   if(exam) {
     const subject=mode.slice(5);
     const ids=Object.keys(topics).filter(id=>topics[id].subject===subject);
-    chosen=shuffled(ids.flatMap(id=>shuffled(questions.filter(q=>q.topic===id)).slice(0,4)));
+    chosen=shuffled(ids.flatMap(id=>shuffled(questions.filter(q=>q.topic===id && q.level==='exam')).slice(0,4)));
     title='Test nanečisto · '+subjects[subject].name;
   } else if(mode==='daily') {
     const n=state.settings.minutes<=5?4:state.settings.minutes<=10?6:9;
@@ -335,8 +339,9 @@ function start(mode,replace=false) {
     chosen=shuffled(missed()).slice(0,12);
     title='Opakování chyb';
   } else {
-    chosen=shuffled(questions.filter(q=>q.topic===mode)).sort((a,b)=>priority(a)-priority(b));
-    title=topics[mode].name;
+    const warmup=mode.startsWith('warmup-'), topic=warmup?mode.slice(7):mode;
+    chosen=shuffled(questions.filter(q=>q.topic===topic && (q.level==='warmup')===warmup)).sort((a,b)=>priority(a)-priority(b));
+    title=topics[topic].name+(warmup?' · rozcvička':'');
   }
   if(!chosen.length)return;
   state.active={id:Date.now().toString(36),mode,exam,title,ids:chosen.map(q=>q.id),answers:{},index:0,elapsed:0,
@@ -363,6 +368,12 @@ function questionOverview(s) {
     </div>
   </details></aside>`;
 }
+function questionContext(question){
+  const passage=question.passage?`<div class="passage"><h3>Výchozí text</h3><p>${esc(question.passage)}</p></div>`:'';
+  if(!question.table)return passage;
+  const [header,...rows]=question.table;
+  return passage+`<div class="passage"><table><caption>Výchozí tabulka</caption><thead><tr>${header.map(cell=>`<th scope="col">${esc(cell)}</th>`).join('')}</tr></thead><tbody>${rows.map(([label,...cells])=>`<tr><th scope="row">${esc(label)}</th>${cells.map(cell=>`<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
 function questionView() {
   const s=state.active, q=lookup.get(s.ids[s.index]), topic=topics[q.topic];
   const submitted=Object.hasOwn(s.answers,q.id);
@@ -374,12 +385,12 @@ function questionView() {
   const showsFeedback=submitted&&!s.exam;
   const total=s.ids.length;
   return `<div class="study" data-attempt="${esc(s.id)}">
-    <header class="study-head"><div><p class="eyebrow">${subjects[q.subject].name} · ${topic.name}</p><h1>${esc(s.title)}</h1></div>
+    <header class="study-head"><div><p class="eyebrow">${subjects[q.subject].name} · ${topic.name} · ${q.level==='warmup'?'Rozcvička Odrazu':'Vlastní úloha Odrazu'}</p><h1>${esc(s.title)}</h1></div>
       <div class="study-actions"><span class="study-time">${icon('clock')} <span id="timer" aria-label="${s.exam?'Zbývající čas':'Čas v tréninku'}">${formatTime(timerValue())}</span></span>${buttons('Uložit a odejít','pause','','button outline')}</div>
     </header>
     <div class="study-layout">
     ${questionOverview(s)}
-    <article class="card question"><header class="question-heading"><p class="study-status">Úloha ${s.index+1} z ${total}</p><h2 tabindex="-1">${esc(q.prompt)}</h2></header>${q.passage?`<div class="passage"><h3>Výchozí text</h3><p>${esc(q.passage)}</p></div>`:''}
+    <article class="card question"><header class="question-heading"><p class="study-status">Úloha ${s.index+1} z ${total}</p><h2 tabindex="-1">${esc(q.prompt)}</h2></header>${questionContext(q)}
     ${q.subject==='math' ? paperPanel() : ''}
     <section class="answer-sheet final-answers" aria-labelledby="answer-title"><h3 id="answer-title">${icon('clipboard')} Odpovědní list</h3>
     ${q.options?`<div class="options" role="group" aria-label="Možnosti odpovědi">
@@ -387,7 +398,7 @@ function questionView() {
         <span class="letter">${choose(i)}</span><span>${esc(option)}</span>${showsFeedback&&i===q.correct?icon('check'):''}</button>`).join('')}
     </div>`:`<form id="numeric-form" class="numeric-answer"><label for="numeric">Tvoje odpověď</label><input id="numeric" type="text" autocomplete="off" spellcheck="false" maxlength="24" placeholder="Např. 2,5 nebo 5/2" value="${esc(pick)}" ${canChange?'':'disabled'} aria-describedby="numeric-help"><p id="numeric-help">Zadej číslo nebo zlomek bez jednotky.</p></form>`}
     ${!s.exam&&hasHint&&!submitted?`<div class="hint-note">${icon('hint')}<span>${esc(q.hint)}</span></div>`:''}
-    ${showsFeedback?`<div class="feedback ${isCorrect?'positive':''}" role="status"><strong>${isCorrect?'Správně.':answered===null?'Přeskočeno.':'Tady je správný postup.'}</strong><p>${esc(q.explanation)}</p></div>`:''}
+    ${showsFeedback?`<div class="feedback ${isCorrect?'positive':''}" role="status"><strong>${isCorrect?'Správně.':answered===null?'Přeskočeno.':'Tady je správný postup.'}</strong><p>Tvoje odpověď <strong>${displayAnswer(q,answered)}</strong> · správná odpověď <strong>${displayAnswer(q,q.correct)}</strong></p><p>${esc(q.explanation)}</p></div>`:''}
     <div class="question-actions">
     ${s.exam?`<div>${s.index>0?buttons('Předchozí','prev','','button outline'):''}</div><div>${submitted?buttons('Smazat odpověď','clear','','text-button'):''}${s.index+1===total?buttons('Odevzdat test','finish'):buttons('Další úloha','next')}</div>`:
       showsFeedback?buttons(s.index+1===total?'Zobrazit výsledek':'Další úloha','next'):
@@ -404,7 +415,7 @@ function results() {
     <section class="solutions"><h2>Rozbor úloh</h2>${r.ids.map((id,i)=>{
       const q=lookup.get(id),value=r.answers[id],correct=correctAnswer(q,value);
       const paper = q.subject==='math' ? `<details class="odraz-paper-review" data-paper-review="${esc(id)}" hidden></details>` : '';
-      return `<details class="card solution"><summary><span class="solution-index">${i+1}</span><strong>${esc(q.prompt)}</strong><span class="solution-status ${correct?'correct':''}">${correct?'Správně':value==null?'Vynecháno':'Chyba'}</span></summary><div>${q.passage?`<p class="result-passage">${esc(q.passage)}</p>`:''}<p>Tvoje odpověď <strong>${displayAnswer(q,value)}</strong></p><p>Správná odpověď <strong>${displayAnswer(q,q.correct)}</strong></p><p>${esc(q.explanation)}</p>${paper}</div></details>`;
+      return `<details class="card solution"><summary><span class="solution-index">${i+1}</span><strong>${esc(q.prompt)}</strong><span class="solution-status ${correct?'correct':''}">${correct?'Správně':value==null?'Vynecháno':'Chyba'}</span></summary><div><p>Vlastní úloha Odrazu${q.level==='warmup'?' · rozcvička':''}</p>${questionContext(q)}<p>Tvoje odpověď <strong>${displayAnswer(q,value)}</strong></p><p>Správná odpověď <strong>${displayAnswer(q,q.correct)}</strong></p><p>${esc(q.explanation)}</p>${paper}</div></details>`;
     }).join('')}</section></div>`;
 }
 function timerValue(s=state.active) {
@@ -448,7 +459,7 @@ function finish(automatic=false) {
 function step(value) {
   const s=state.active;
   if (value>=s.ids.length){finish();return;}
-  s.index=Math.max(0,value);showHint=false;selected=null;save();render();
+  s.index=Math.max(0,value);showHint=false;selected=s.draft?.[s.ids[s.index]]??null;save();render();
   window.scrollTo(0,0);
   const question=el('main').querySelector('.question-heading');
   enterMotion(question,{duration:210,distance:0});
@@ -457,6 +468,7 @@ function step(value) {
 function respond(chosen) {
   const s=state.active,q=lookup.get(s.ids[s.index]);
   s.answers[q.id]=chosen;
+  if(s.draft)delete s.draft[q.id];
   selected=null;
   save();render();
   const feedback=el('main').querySelector('.feedback');
@@ -482,10 +494,11 @@ function render() {
   disposePaper();
   paintChrome();
   const view={home,practice,exams:examView,mistakes:mistakeView,progress:progressView,session:questionView,results,facts:factsView};
-  main.hidden=route==='official';
+  main.hidden=isArchiveRoute(route);
   main.innerHTML=view[route]?.()??'';
-  document.querySelector('.body').dataset.route=route;
-  showArchive(route==='official');
+  document.querySelector('.body').dataset.route=isArchiveRoute(route)?'official':route;
+  el('archive').querySelector('.archive-header').hidden=Boolean(topicRoutes[route]);
+  showArchive(isArchiveRoute(route));
   if(route==='results') mountReviewPapers(main,state.result.id);
   if(route==='session') {
     const newTrack=main.querySelector('.study-track span');
@@ -511,7 +524,7 @@ document.addEventListener('click',event=>{
   const s=state.active;
   switch(action){
     case 'archive-home': archiveTarget('home');setRoute('official');break;
-    case 'archive-history': archiveTarget('history');setRoute('official');break;
+    case 'archive-history': archiveTarget('history',value);setRoute('official');break;
     case 'archive-topics': archiveTarget('topics');setRoute('official');break;
     case 'fact-subject': {
       if(factSubject===value)break;
@@ -573,6 +586,8 @@ document.addEventListener('click',event=>{
       if(s.exam)respond(chosen);
       else {
         selected=chosen;
+        (s.draft??={})[s.ids[s.index]]=chosen;
+        save();
         for(const option of el('main').querySelectorAll('.option')) {
           const picked=option===control;
           option.classList.toggle('selected',picked);
@@ -611,7 +626,9 @@ document.addEventListener('input',e=>{
     el('main').querySelector('[data-study-count]').textContent=`${done} z ${s.ids.length} zodpovězeno`;
     save();
   } else {
-    selected=value;
+    selected=valid?value:null;
+    (s.draft??={})[s.ids[s.index]]=selected;
+    save();
     el('main').querySelector('[data-action="check"]').disabled=!valid;
   }
 });
@@ -630,7 +647,7 @@ document.addEventListener('submit',e=>{
 });
 document.querySelector('.skip').addEventListener('click',event=>{
   event.preventDefault();
-  const target=route==='official' ? el('archive').querySelector(document.body.classList.contains('archive-paper')?'iframe:not([hidden])':'h1') : el('main');
+  const target=isArchiveRoute(route) ? el('archive').querySelector((topicRoutes[route]||document.body.classList.contains('archive-paper'))?'iframe:not([hidden])':'h1') : el('main');
   target?.focus();
 });
 addEventListener('popstate',navBack);

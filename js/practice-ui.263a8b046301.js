@@ -44,6 +44,11 @@ function heading(title,back='home'){return root.CermatUI.heading({title,back:`<b
     if(!document.getElementById('practice-count'))return;readConfig();
     const pool=catalog.pool(category,config.subtopics),valid=Number.isInteger(config.count)&&config.count>=1&&config.count<=1000,n=Math.min(config.count,pool.length),output=document.getElementById('practice-availability');
     output.innerHTML=`<strong>${pool.length} ${plural(pool.length,'dostupná úloha','dostupné úlohy','dostupných úloh')}</strong><span>${!valid?'Zadej celé číslo od 1 do 1 000.':!pool.length?'Pro tento výběr zatím nejsou ověřené úlohy. Zkus jiná podtémata.':config.count>pool.length?'Požaduješ '+config.count+' '+plural(config.count,'úlohu','úlohy','úloh')+'. Test bude mít '+pool.length+' '+plural(pool.length,'úlohu','úlohy','úloh')+'. Další úlohy nedoplňujeme.':'Připravíme '+n+' '+plural(n,'náhodně vybranou úlohu','náhodně vybrané úlohy','náhodně vybraných úloh')+'.'}</span>`;
+    const origins=[...new Set(pool.map(entry=>entry.provenance.kind))];
+    if(origins.length){
+      const descriptions={official:'originály CERMAT',variant:'varianty podle CERMATu',own:'vlastní úlohy Odrazu'};
+      output.lastElementChild.append(' · Zdroje ve výběru: '+origins.map(origin=>descriptions[origin]).join(', ')+'.');
+    }
     const button=document.getElementById('practice-generate');
     button.disabled=!valid||!n;
     button.textContent=button.disabled?'Spustit procvičování':n===1?'Spustit 1 úlohu':
@@ -59,11 +64,12 @@ function heading(title,back='home'){return root.CermatUI.heading({title,back:`<b
   function repeat(record,mistakes=false){
     refresh();category=record.practice.category;config={subtopics:[...record.practice.subtopics],count:record.practice.requested};
     if(!mistakes){try{const pool=catalog.pool(category,config.subtopics),entries=T.choose(pool,config.count,record.questions);api.start(T.createSession(entries,{category,subtopics:config.subtopics,requested:config.count,available:pool.length}));}catch(error){api.notify(error.message);}return;}
-    const wrong=new Set((record.result?.rows||[]).filter(r=>r.g<r.m&&!r.pend).map(r=>r.ref));
-    const eligible=new Set(catalog.pool(category,config.subtopics).map(entry=>entry.key));
+    const wrong=new Set((record.result?.rows||[]).filter(r=>r.g<r.m&&!r.pend&&(r.manual||T.hasAnswer(record.answers?.[r.ref]))).map(r=>r.ref));
+    // Keep the exact variant the pupil solved, even if a newer pool prefers the original.
+    const eligible=new Set(catalog.eligible(category,config.subtopics).map(entry=>entry.key));
     const entries=record.questions.filter(r=>wrong.has(r.slotId)).map(r=>catalog.resolve(r));
     if(entries.some(entry=>!entry)){api.notify('Některá původní úloha chybí. Obnov ji ze zálohy.');return;}
-    const isolated=entries.filter(entry=>eligible.has(entry.key));
+    const isolated=T.distinct(entries.filter(entry=>eligible.has(entry.key)));
     if(!isolated.length){api.notify('V tomto pokusu nejsou chyby ze samostatných úloh k novému procvičení.');return;}
     api.start(T.createSession(isolated,{category,subtopics:config.subtopics,mode:'mistakes'}));
   }
@@ -71,6 +77,6 @@ function heading(title,back='home'){return root.CermatUI.heading({title,back:`<b
 
   root.CermatPractice={catalog,install(options){api=options;ready=load();document.getElementById('app').addEventListener('input',event=>{if(event.target.id==='practice-count')preview();});document.getElementById('app').addEventListener('change',event=>{if(event.target.name==='practice-subtopic'||event.target.id==='practice-count')preview();});},home,view:route=>route==='topics'?overview():route==='topic'?categoryView():null,afterRender:preview,
     configure(id){if(!T.CATEGORIES.some(c=>c.id===id))return;category=id;config={subtopics:[],count:20};api.navigate('topic');},count(n){document.getElementById('practice-count').value=n;preview();},clearSubtopics(){document.querySelectorAll('[name="practice-subtopic"]').forEach(x=>x.checked=false);preview();},generate,repeat,summary,refresh,
-    resultActions(record){const wrong=record.result?.rows.filter(r=>r.g<r.m&&!r.pend).length||0;return `<div class="row practice-result-actions"><button class="p" onclick="CermatPractice.repeat(CermatUpgrade.active)">Nové procvičování tématu</button>${wrong?`<button onclick="CermatPractice.repeat(CermatUpgrade.active,true)">Procvičit chyby (${wrong})</button>`:''}<button onclick="CermatPractice.configure(${js(record.practice.category)})">Pokrok v tématu</button><button onclick="go('home')">Zpět na testy</button></div>`;}
+    resultActions(record){const wrong=record.result?.rows.filter(r=>r.g<r.m&&!r.pend&&(r.manual||T.hasAnswer(record.answers?.[r.ref]))).length||0;return `<div class="row practice-result-actions"><button class="p" onclick="CermatPractice.repeat(CermatUpgrade.active)">Nové procvičování tématu</button>${wrong?`<button onclick="CermatPractice.repeat(CermatUpgrade.active,true)">Procvičit chyby (${wrong})</button>`:''}<button onclick="CermatPractice.configure(${js(record.practice.category)})">Pokrok v tématu</button><button onclick="go('home')">Zpět na testy</button></div>`;}
   };
 })(window);

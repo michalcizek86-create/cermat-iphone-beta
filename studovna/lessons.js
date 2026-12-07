@@ -94,8 +94,294 @@ const extra = {
   ]
 };
 
-export const questions = Object.entries(bank).flatMap(([topic, entries]) =>
-  [...entries,...extra[topic]].map(([prompt, options, correct, explanation, hint, passage], index) => ({
-    id:topic+'-'+(index+1), topic, subject:topics[topic].subject, prompt, options, correct, explanation, hint, passage
-  }))
-);
+const examBank = {
+  "fractions": [
+    [
+      "Zimní bunda stála 1 200 Kč. Nejdřív zdražila o 20 %, potom novou cenu snížili o 25 %. O kolik procent se výsledná cena liší od původní?",
+      [
+        "Je o 5 % nižší.",
+        "Je o 10 % nižší.",
+        "Je o 5 % vyšší.",
+        "Je o 10 % vyšší."
+      ],
+      1,
+      "Po zdražení stála 1 440 Kč. Po slevě stála 75 % z 1 440 Kč, tedy 1 080 Kč. Rozdíl 120 Kč je 10 % původní ceny.",
+      "Druhé procento se počítá z nové ceny."
+    ],
+    [
+      "Z nádrže naplněné z jedné čtvrtiny nikdo vodu neodebíral. Po přilití 6 litrů byla naplněná ze tří osmin. Jaký je její objem v litrech? Odpověz číslem.",
+      null,
+      48,
+      "Rozdíl mezi 3/8 a 1/4 je 1/8. Šest litrů tedy představuje osminu celku. Celkem se do nádrže vejde 48 litrů.",
+      "Převeď obě části na osminy."
+    ],
+    [
+      "V tabulce je páteční návštěvnost dvou kin. V sobotu přišlo do A o čtvrtinu více než v pátek, do B o čtvrtinu méně. O kolik procent se změnila celková návštěvnost obou kin?",
+      [
+        "Klesla o 5 %.",
+        "Nezměnila se.",
+        "Vzrostla o 5 %.",
+        "Vzrostla o 10 %."
+      ],
+      2,
+      "V pátek přišlo 200 lidí. V sobotu přišlo 150 + 60 = 210 lidí. Nárůst o 10 lidí dělíme původními 200, tedy 5 %.",
+      "Přepočítej oba řádky zvlášť.",
+      null,
+      [["Kino", "Pátek"], ["A", "120 návštěvníků"], ["B", "80 návštěvníků"]]
+    ],
+    [
+      "V kroužku je 45 děvčat. Děvčata tvoří 60 % všech členů. Na výlet jela třetina chlapců a dvě pětiny děvčat. Kolik členů jelo na výlet? Odpověz číslem.",
+      null,
+      28,
+      "Z rovnice 0,6 × celkový počet = 45 vyjde 75 členů, tedy 30 chlapců. Na výlet jelo 10 chlapců a 18 děvčat.",
+      "Zjisti počet chlapců z celkového počtu členů."
+    ]
+  ],
+  "equations": [
+    [
+      "V pokladně je 18 mincí, všechny jsou desetikoruny nebo dvacetikoruny. Dohromady mají hodnotu 250 Kč. Kolik je dvacetikorun? Odpověz číslem.",
+      null,
+      7,
+      "Označ počet dvacetikorun x. Potom 20x + 10(18 − x) = 250, tedy 10x = 70 a x = 7.",
+      "Zbytek do 18 tvoří desetikoruny."
+    ],
+    [
+      "Kratší strana obdélníku je o 5 cm kratší než delší. Když kratší zdvojnásobíš a delší zkrátíš o 2 cm, obvod se zvětší o 10 cm. Jak velký byl původní obvod?",
+      [
+        "28 cm",
+        "32 cm",
+        "38 cm",
+        "48 cm"
+      ],
+      2,
+      "U polovičního obvodu nastane změna x − 2 = 5, kde x je kratší strana. Strany měří 7 a 12 cm, původní obvod je 38 cm.",
+      "Sleduj změnu součtu délek dvou stran."
+    ],
+    [
+      "Ve dvou policích je 84 knih. Když z první přendáme 6 knih do druhé, budou počty v poměru 3 : 4. Kolik knih bylo původně v první polici? Odpověz číslem.",
+      null,
+      42,
+      "Po přesunu stále zbývá 84 knih. První police obsahuje 3/7 z 84, tedy 36. Před přesunem v ní bylo o 6 knih víc.",
+      "Poměr 3 : 4 platí až po přesunu."
+    ],
+    [
+      "Po určitém počtu kroků ukazuje první počítadlo hodnotu 3n + 4 a druhé 5n − 10. Druhé má ukazovat o 6 víc než první. Kolik kroků n musí proběhnout?",
+      [
+        "4",
+        "7",
+        "10",
+        "14"
+      ],
+      2,
+      "Sestav 5n − 10 = 3n + 4 + 6. Po odečtení 3n a přičtení 10 vyjde 2n = 20.",
+      "Přičti 6 k hodnotě prvního počítadla."
+    ]
+  ],
+  "geometry": [
+    [
+      "Obdélníkový záhon má délku 8 m a šířku 6 m. Kolem něj je zvenčí po všech stranách pás široký půl metru. Jaký obsah má samotný pás?",
+      [
+        "7 m²",
+        "14 m²",
+        "15 m²",
+        "18 m²"
+      ],
+      2,
+      "Vnější obdélník má rozměry 9 × 7 m a obsah 63 m². Po odečtení záhonu o obsahu 48 m² zbude 15 m².",
+      "Pás prodlužuje rozměr na dvou koncích."
+    ],
+    [
+      "Žebřík délky 5 m byl opřený o svislou stěnu. Jeho pata byla 3 m od stěny. Pak patu posunuli o 1,6 m ke stěně. O kolik se zvětšila výška horního konce nad zemí?",
+      [
+        "0,4 m",
+        "0,8 m",
+        "1,4 m",
+        "1,6 m"
+      ],
+      1,
+      "Původní výška je √(25 − 9) = 4 m. Po posunu je pata 1,4 m od stěny; nová výška je √(25 − 1,96) = 4,8 m. Rozdíl je 0,8 m.",
+      "Použij Pythagorovu větu před přesunem i po něm."
+    ],
+    [
+      "Prázdná nádrž má dno 50 cm × 40 cm a výšku 30 cm. Nejprve se do ní nalije 12 litrů vody, potom dalších 18 litrů. Do jaké části celkové výšky vystoupí hladina?",
+      [
+        "Do jedné čtvrtiny.",
+        "Do jedné třetiny.",
+        "Do jedné poloviny.",
+        "Do dvou třetin."
+      ],
+      2,
+      "Objem nádrže je 60 000 cm³ = 60 litrů. Nalili jsme 30 litrů. Při stejném průřezu nádrže je výška hladiny polovina celkové výšky.",
+      "Převeď objem nádrže na stejné jednotky jako objem vody."
+    ],
+    [
+      "Na plánku v měřítku 1 : 200 je pravoúhlý dvůr zakreslený jako trojúhelník s odvěsnami 3 cm a 4 cm. Jaký obvod má dvůr ve skutečnosti, v metrech? Odpověz číslem.",
+      null,
+      24,
+      "Na plánku má přepona 5 cm, obvod je 12 cm. Jeden centimetr na plánku představuje 2 m, tedy 12 × 2 = 24 m.",
+      "Nejdřív dopočítej třetí stranu."
+    ]
+  ],
+  "spelling": [
+    [
+      "Ve které větě je pravopisná chyba?",
+      [
+        "Větve se po bouři ohýbaly až k zemi.",
+        "Turisté se brzy vydali k vrcholu.",
+        "Poblíž lesa jsme zahlédli dvě vydry.",
+        "O přestávce si žáci vyměnili nabité dojmi."
+      ],
+      3,
+      "Dojmy jsou ve 4. pádě množného čísla a skloňují se podle vzoru hrad. Správný zápis je dojmy.",
+      "Urči pád posledního podstatného jména."
+    ],
+    [
+      "Vyber správný zápis celého souvětí.",
+      [
+        "Petr který se předem omluvil, nakonec přišel.",
+        "Petr, který se předem omluvil nakonec přišel.",
+        "Petr, který se předem omluvil, nakonec přišel.",
+        "Petr, který se předem omluvil, nakonec, přišel."
+      ],
+      2,
+      "Vloženou vedlejší větu „který se předem omluvil“ oddělujeme čárkou z obou stran. Hlavní věta zní „Petr nakonec přišel“.",
+      "Přečti hlavní větu bez vložené části."
+    ],
+    [
+      "Která dvojice tvarů doplní větu správně? „___ spolužáci se ___.“",
+      [
+        "Oba · omluvily",
+        "Obě · omluvili",
+        "Oba · omluvili",
+        "Obě · omluvily"
+      ],
+      2,
+      "Spolužáci jsou v množném čísle rodu mužského životného. Použijeme oba a v přísudku koncovku -i.",
+      "Slovo spolužáci určuje oba tvary."
+    ],
+    [
+      "Ve které větě je správně použitý význam i pravopis slova?",
+      [
+        "Na lavici stál nabitý telefon.",
+        "Lukáš nabyl telefon do zásuvky.",
+        "Sestra nabyla do baterie energii nabíječkou.",
+        "Sbírka nabila na hodnotě."
+      ],
+      0,
+      "Telefon se nabíjí, proto je nabitý. Hodnoty lze nabýt, správné spojení v poslední větě by tedy bylo „nabyla na hodnotě“.",
+      "Odliš získání hodnoty od doplnění elektrické energie."
+    ]
+  ],
+  "grammar": [
+    [
+      "Která dvojice tvoří základní skladební dvojici ve větě „Na konci ulice se kolem staré lípy shromáždily davy lidí“?",
+      [
+        "lípy — shromáždily",
+        "davy — shromáždily se",
+        "lidí — shromáždily se",
+        "davy — kolem lípy"
+      ],
+      1,
+      "Podmětem jsou davy a přísudkem shromáždily se. „Lidí“ rozvíjí davy, předložkové spojení určuje místo.",
+      "Ptej se, co se shromáždilo."
+    ],
+    [
+      "Jaký je vztah věty „přestože jsme vyrazili brzy“ k hlavní větě v souvětí „Přestože jsme vyrazili brzy, na začátek jsme nedorazili“?",
+      [
+        "Uvádí příčinu pozdního příchodu.",
+        "Uvádí podmínku příchodu.",
+        "Připouští okolnost, od které bychom čekali opačný výsledek.",
+        "Určuje přesný čas příchodu."
+      ],
+      2,
+      "Časný odchod by obvykle pomohl dorazit včas. Hlavní věta říká opak očekávání, proto je vedlejší věta přípustková.",
+      "Nahraď spojku výrazem „i když“."
+    ],
+    [
+      "Ve které větě je výraz „kolem“ předložkou a ne příslovcem?",
+      [
+        "Brzy projel kolem.",
+        "Stačilo se rozhlédnout kolem.",
+        "Kolem školy vedla úzká cesta.",
+        "Všichni seděli kolem."
+      ],
+      2,
+      "Ve větě „Kolem školy vedla úzká cesta“ výraz kolem řídí druhý pád slova školy. V ostatních větách stojí samostatně jako příslovce.",
+      "Zkus najít slovo, jehož pád „kolem“ určuje."
+    ],
+    [
+      "Která vedlejší věta zastupuje předmět?",
+      [
+        "Poznal jsem, že cesta tudy nevede.",
+        "Jakmile zazvonilo, vyšel ze třídy.",
+        "Přišel tam, kde začíná les.",
+        "Dopis, který jsem dostal, leží na stole."
+      ],
+      0,
+      "V první větě se ptáme „Co jsem poznal?“ Odpovědí je vedlejší věta. Ostatní vedlejší věty vyjadřují čas, místo nebo rozvíjejí podstatné jméno.",
+      "Polož k vedlejší větě otázku po předmětu."
+    ]
+  ],
+  "reading": [
+    [
+      "Která dvojice skutečností nejlépe vyvrací tvrzení, že rekonstrukce zastavila všechny služby knihovny?",
+      [
+        "Internet nefungoval a oprava trvala tři týdny.",
+        "Čítárna byla zavřená a schránka stála u dveří.",
+        "Fungovalo výdejní okénko a knihy šlo vracet do schránky.",
+        "Počet návštěv klesl a později stoupl."
+      ],
+      2,
+      "Výdej přes okénko i vracení do schránky text výslovně popisuje jako služby fungující během uzavření. Pokles návštěv neříká, které služby běžely.",
+      "Hledej služby dostupné během opravy.",
+      "Knihovna na tři týdny uzavřela čítárnu, protože se opravovalo topení. Ve dvoře ale otevřela okénko pro výdej objednaných knih a u dveří nechala schránku na jejich vracení. První týden kvůli poruše internetu nepřijímala nové objednávky přes web. Už připravené knihy si lidé mohli vyzvednout. Počet návštěv během opravy klesl a po otevření se vrátil k obvyklé hodnotě."
+    ],
+    [
+      "Který závěr lze doložit oběma výpověďmi?",
+      [
+        "Představení skončilo dřív, než diváci čekali.",
+        "Při uvádění hry nastala technická komplikace.",
+        "Diváci si výpadku vůbec nevšimli.",
+        "Herci museli kvůli výpadku upravit text hry."
+      ],
+      1,
+      "Marek popisuje zhasnutí reflektorů, Nina potvrzuje nové nasvícení ze sálu. Oba popisují komplikaci se světly. Změnu textu ani reakci všech diváků z jejich slov neznáme.",
+      "Vyber tvrzení společné oběma pohledům.",
+      "Marek: „Během úvodní scény zhasly reflektory. Chvíli jsem ve tmě hledal dveře, ale svou repliku jsem nakonec řekl podle plánu.“ Nina: „Světla jsme během první scény nahradili lampami ze sálu. Od té chvíle už hra pokračovala v původním tempu.“"
+    ],
+    [
+      "Které tvrzení rozlišuje plán od toho, co text opravdu potvrzuje?",
+      [
+        "Kůlna se stala dílnou a každý týden se v ní opravují kola.",
+        "Porada o kůlně byla zrušena kvůli nedostatku nářadí.",
+        "Výstava proběhla, rozhodnutí o dílně mělo teprve přijít.",
+        "Dílna se přesunula do sálu vedle výstavy."
+      ],
+      2,
+      "Text potvrzuje uskutečněnou výstavu a uvádí teprve plánované jednání o dílně. O otevření dílny z něj nic nevyplývá.",
+      "Najdi poslední událost, která se již stala.",
+      "Spolek chtěl přeměnit starou obecní kůlnu v dílnu. Na jaře uspořádal výstavu fotografií v sousedním sále a u vchodu sepsal zájemce o opravy kol. Správce mezitím zjistil, že kůlna potřebuje novou elektroinstalaci. Zastupitelé měli o návrhu hlasovat na schůzi příští měsíc."
+    ],
+    [
+      "Proč je závěr „Emě vadily všechny změny v jízdním řádu“ podle textu příliš silný?",
+      [
+        "O změnách se Ema dozvěděla až po odjezdu.",
+        "Ema nemluvila o jízdním řádu.",
+        "Ema si na žádnou změnu nestěžovala.",
+        "U jedné změny uznala výhodu pro cestující."
+      ],
+      3,
+      "První spoj by Emě ztížil cestu, ale u pozdějšího uznala výhodu. Absolutní tvrzení o všech změnách je proto v rozporu s jejím hodnocením.",
+      "Porovnej první a pozdější spoj.",
+      "Od ledna se chystal nový jízdní řád. První ranní spoj měl mít kratší trasu, což Emě komplikovalo cestu do školy. Pozdější spoj přidal zastávku u polikliniky. „Mně časově nepomůže, ale pro lidi, co tam dojíždějí, to bude lepší,“ řekla Ema."
+    ]
+  ]
+};
+
+const makeQuestion = (topic, id, level, [prompt, options, correct, explanation, hint, passage, table]) =>
+  ({id, topic, level, subject:topics[topic].subject, prompt, options, correct, explanation, hint, passage, table});
+
+export const questions = Object.entries(bank).flatMap(([topic, entries]) => [
+  ...[...entries,...extra[topic]].map((entry,index) => makeQuestion(topic,topic+'-'+(index+1),'warmup',entry)),
+  ...examBank[topic].map((entry,index) => makeQuestion(topic,topic+'-exam-'+(index+1),'exam',entry))
+]);

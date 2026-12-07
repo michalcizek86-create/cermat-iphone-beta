@@ -17,6 +17,36 @@
     return(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')+'-'+text.length;
   }
   const sourceKey=q=>q.source?.testCode&&q.source?.taskNumber?q.source.testCode+':'+q.source.taskNumber:'';
+  // Earlier practice banks contain manually rewritten versions of these papers.
+  const variantPapers = {
+    'practice-built-in-2022-a':'M9PAD22C0T01',
+    'practice-built-in-2023-b':'M9PBD23C0T02',
+    'practice-built-in-2020-a':'M9PAD20C0T01',
+  };
+  function provenance(question, exam, referenceTitle) {
+    const source=question.source, number=source?.taskNumber||question.no;
+    if(source?.authority==='CERMAT'){
+      const label=[source.year,source.examTerm,number?'úloha '+number:''].filter(Boolean).join(' · ');
+      return {kind:'official',family:sourceKey(question),label:'Originál CERMAT'+(label?' · '+label:'')};
+    }
+    const examId=exam?.id||question.id?.replace(/-\d+$/,'');
+    if(number && examId?.startsWith('practice-built-in-') && examId!=='practice-built-in-souhrn'){
+      const paper=Object.hasOwn(variantPapers,examId)?variantPapers[examId]:'';
+      const title=exam?.title||referenceTitle;
+      return {kind:'variant',family:paper?paper+':'+number:'',label:['Varianta podle CERMATu',title,'úloha '+number].filter(Boolean).join(' · ')};
+    }
+    return {kind:'own',family:'',label:'Vlastní úloha Odrazu'};
+  }
+  function distinct(entries) {
+    const seenFamilies=new Set(), seenContent=new Set();
+    const preferred=[...entries].sort((a,b)=>Number(b.provenance.kind==='official')-Number(a.provenance.kind==='official'));
+    return preferred.filter(({provenance,ref})=>{
+      if(seenContent.has(ref.fingerprint) || (provenance.family && seenFamilies.has(provenance.family))) return false;
+      seenContent.add(ref.fingerprint);
+      if(provenance.family)seenFamilies.add(provenance.family);
+      return true;
+    });
+  }
   // Pixel coordinates on the archived artwork, verified against the printed questions.
   const isolatedArtwork = new Map([
     ['M9PID15C0T01:2.1', {asset:'265ded2b2783a3a1f47cb767', bands:[[27,62],[65,210],[500,535]], tags:['fractions']}],
@@ -70,12 +100,12 @@
         const curated=this.curated.get(question.id)||this.curated.get(fp),override=this.overrides[identity];
         const spec=isolatedArtwork.get(source);
         const practiceSvg=spec?isolatedImage(question,spec):null;
-        const standalone=Boolean(practiceSvg) || !((uses.get(question.svg)||0)>1 || containsSibling(question) ||
+        const standalone=Boolean(practiceSvg) || !((uses.get(question.svg)||0)>1 || containsSibling(question) || /(?:z|viz|podle|v) předchozí (?:úlohy|podúlohy|úloze|podúloze)|výsledek úlohy\s+\d/i.test(question.text||'') ||
             question.parts?.length>1 || question.stmts?.length>1 || question.atomicNumbers?.length>1);
         const fallback=metadataTags[question.topic],data=override||curated||(practiceSvg&&spec.tags?{tags:spec.tags,review:false,reason:'Ověřený samostatný výřez.'}:null)||(fallback?{tags:fallback,review:false,reason:'Původní tematický štítek: '+question.topic}:{tags:[],review:true,reason:'Téma dosud nebylo ověřeno.'});
         const changed=data.fingerprint&&data.fingerprint!==fp;
         const tags=changed?[]:validTags(data.tags),review=changed||data.review===true||(!tags.length&&!data.excluded);
-        const entry={key:refKey(ref),identity,ref,exam,question,tags,categories:categoriesOf(tags),review,subtopicReview:!!data.subtopicReview,excluded:!!data.excluded,standalone,practiceSvg,reason:changed?'Zadání se od posledního tematického zařazení změnilo. Ověř jeho téma znovu.':data.reason||'',origin:override?'manual':curated?'reviewed':'metadata'};
+        const entry={key:refKey(ref),identity,ref,exam,question,provenance:provenance(question,exam),tags,categories:categoriesOf(tags),review,subtopicReview:!!data.subtopicReview,excluded:!!data.excluded,standalone,practiceSvg,reason:changed?'Zadání se od posledního tematického zařazení změnilo. Ověř jeho téma znovu.':data.reason||'',origin:override?'manual':curated?'reviewed':'metadata'};
         this.entries.push(entry);this.byRef.set(entry.key,entry);
         if(!this.byFingerprint.has(fp))this.byFingerprint.set(fp,[]);this.byFingerprint.get(fp).push(entry);
         if(source){if(!this.bySource.has(source))this.bySource.set(source,[]);this.bySource.get(source).push(entry);}
@@ -90,13 +120,16 @@
       const candidates=this.byFingerprint.get(ref.fingerprint)||[];
       return candidates.find(x=>x.ref.examId===ref.examId)||(ref.sourceId?candidates.find(x=>x.ref.sourceId===ref.sourceId):candidates.find(x=>ref.examTitle&&x.exam.title===ref.examTitle))||null;
     }
+    eligible(category,subtopics=[],entries=this.entries){
+      const chosen=validTags(subtopics).filter(t=>topicCategory.get(t)===category);
+      return entries.filter(entry=>entry.standalone && entry.question.type!=='manual' && !entry.review && !entry.excluded &&
+        entry.categories.includes(category) && (!chosen.length || (!entry.subtopicReview && chosen.some(t=>entry.tags.includes(t)))));
+    }
     pool(category,subtopics=[]){
-      const chosen=validTags(subtopics).filter(t=>topicCategory.get(t)===category),seenSources=new Set(),seenContent=new Set();
-      return this.entries.filter(entry=>{
-        if(!entry.standalone||entry.question.type==='manual'||entry.review||entry.excluded||!entry.categories.includes(category)||chosen.length&&(entry.subtopicReview||!chosen.some(t=>entry.tags.includes(t))))return false;
-        if(seenContent.has(entry.ref.fingerprint)||entry.ref.sourceId&&seenSources.has(entry.ref.sourceId))return false;
-        seenContent.add(entry.ref.fingerprint);if(entry.ref.sourceId)seenSources.add(entry.ref.sourceId);return true;
-      });
+      return distinct(this.eligible(category,subtopics));
+    }
+    mix(){
+      return distinct(this.entries.filter(entry=>entry.standalone && entry.question.type!=='manual'));
     }
   }
   function shuffle(items,random=Math.random){const result=[...items];for(let i=result.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;}
@@ -125,21 +158,28 @@
     if(record.result?.rows?.some(r=>r.q||!slots.has(r.ref)))return false;
     return true;
   }
+  function practiceQuestion(entry,isolated){
+    const q={...clone(entry.question),practiceSource:provenance(entry.question,entry.exam,entry.ref.examTitle).label};
+    if(isolated&&entry.practiceSvg){
+      q.svg=entry.practiceSvg;
+      q.text='Původní podúloha '+q.no;
+      // The last option in the 2026 import includes labels from the figure.
+      if(q.source?.testCode==='M9PAD26C0T01')q.options=q.options.map(option=>option.split('\n')[0].trim());
+    }
+    return q;
+  }
   function hydrate(record,catalog){
     if(!validSession(record))throw new Error('Uložené procvičování má neplatný formát. Původní záznam zůstal zachován.');
-    const questions=record.questions.map((ref,index)=>{const entry=catalog.resolve(ref);if(!entry)throw new Error('Původní úloha '+ref.questionId+' není v dostupné databázi. Obnov ji ze zálohy; rozepsaná práce zůstala zachována.');const q={...clone(entry.question),id:ref.slotId,practiceIndex:index+1,practiceSource:entry.exam?.title||ref.examTitle};
-      if(record.practice.isolated&&entry.practiceSvg){
-        q.svg=entry.practiceSvg;
-        q.text='Původní podúloha '+q.no;
-        // The last option in the 2026 import includes labels from the figure.
-        if(q.source?.testCode==='M9PAD26C0T01')q.options=q.options.map(option=>option.split('\n')[0].trim());
-      }
-      return q;});
+    const questions=record.questions.map((ref,index)=>{
+      const entry=catalog.resolve(ref);
+      if(!entry)throw new Error('Původní úloha '+ref.questionId+' není v dostupné databázi. Obnov ji ze zálohy; rozepsaná práce zůstala zachována.');
+      return {...practiceQuestion(entry,record.practice.isolated),id:ref.slotId,practiceIndex:index+1};
+    });
     const bySlot=new Map(questions.map(q=>[q.id,q]));
     return{test:{...clone(record.test),questions},questions,result:record.result?{...clone(record.result),rows:record.result.rows.map(row=>{const q=bySlot.get(row.ref);if(!q)throw new Error('Výsledek odkazuje na nedostupnou úlohu.');return{...clone(row),q};})}:null};
   }
   function packResult(result){return{...clone({...result,rows:[]}),rows:result.rows.map(({q,...row})=>({...clone(row),ref:q.id}))};}
-  const hasAnswer=value=>Array.isArray(value)?value.some(x=>x!==null&&x!==undefined):value!==undefined&&value!==null&&value!=='';
+  const hasAnswer=value=>Array.isArray(value)?value.some(x=>String(x??'').trim()!==''):String(value??'').trim()!=='';
   function summarize(records,category){
     const unique=new Map();for(const r of records)if(r.kind==='topic-practice'&&r.status==='completed'&&r.practice?.category===category&&(!unique.has(r.attemptId)||r.updatedAt>unique.get(r.attemptId).updatedAt))unique.set(r.attemptId,r);
     const sessions=[...unique.values()].sort((a,b)=>b.updatedAt-a.updatedAt),topics={};let answered=0,assessed=0,correct=0,pending=0;
@@ -147,6 +187,6 @@
     const subtopics=Object.values(topics).map(t=>({...t,accuracy:Math.round(t.correct/t.answered*100)})).sort((a,b)=>b.accuracy-a.accuracy||b.answered-a.answered||a.name.localeCompare(b.name,'cs'));
     return{completed:sessions.length,answered,assessed,correct,pending,accuracy:assessed?Math.round(correct/assessed*100):null,strongest:subtopics[0]||null,weakest:subtopics.length>1&&subtopics.at(-1).accuracy<subtopics[0].accuracy?subtopics.at(-1):null,subtopics,sessions};
   }
-  root.CermatTopics={CATEGORIES,topicCategory,labels,Catalog,fingerprint,sourceKey,refKey,validTags,categoriesOf,shuffle,choose,createSession,hydrate,packResult,summarize,validSession,hasAnswer};
+  root.CermatTopics={CATEGORIES,provenance,distinct,practiceQuestion,topicCategory,labels,Catalog,fingerprint,sourceKey,refKey,validTags,categoriesOf,shuffle,choose,createSession,hydrate,packResult,summarize,validSession,hasAnswer};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.CermatTopics;
 })(typeof window!=='undefined'?window:globalThis);

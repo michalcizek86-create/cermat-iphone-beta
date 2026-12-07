@@ -1,7 +1,7 @@
 import '../subjects/ui.js';
-import { topics } from './data/topics.js';
+import { topics, guidePages } from './data/topics.js';
 import { SCHEMA, loadAttempts, newAttempt, putAttempt, recover, journal, pref, setPref, validateBackup } from './shared/storage.js?v=b923139b433c';
-import { isAnswered, scoreAttempt, shuffleUnique } from './shared/scoring.js';
+import { isAnswered, hasAnyAnswer, scoreQuestion, scoreAttempt, shuffleUnique } from './shared/scoring.js';
 import { PaperRenderer } from './shared/paper.js?v=0bc2e5bc8d44';
 import { html, formatDate, countTasks, plural, fold, clock, button, pdfLink, answerForm } from './shared/ui.js?v=a6630b33d090';
 import { setupOffline, offlinePanel, cacheArchive } from './shared/offline.js';
@@ -24,6 +24,26 @@ let query = '', searchOpen = false, selectedCategory = '', practiceMode = 'topic
 let practiceCount = 10, practiceTags = new Set(), readOnlyPaper = false, resultScroll = 0;
 let openedYears = new Set(),topicOverview=false,yearsInitialized=false;
 
+const reviewedTopics = {
+  'cz-2024-r2:q1': ['text',['porozumeni','vyroky']],
+  'cz-2025-n1:q17': ['text',['porozumeni','vyroky']],
+  'cz-2026-r1:q6': ['tvaroslovi',['kategorie']],
+  'cz-2026-r1:q7': ['tvaroslovi',['spisovne']],
+  'cz-2026-r1:q9': ['slovnik',['stavba','tvoreni']],
+};
+
+const reviewedExplanations = {
+  'cz-2024-r2:q1': 'Podívej se na začátek druhé části básně. Král se chce vrátit, ale nohou nemůže pohnout. Teprve potom se otevře skála. Tím se potvrzuje možnost A.',
+  'cz-2026-r1:q1': 'Před kým? Před vandaly. Sedmý pád množného čísla slova vandal se tvoří podle vzoru pán, stejně jako před pány.',
+  'cz-2026-r1:q2': 'Ve druhé části mluvčí uvažuje, že by Romeo a Julie znovu ožili a vzali se. Jejich pozdější společný život popisuje jako představu, kterou v původním ději neprožili.',
+  'cz-2026-r1:q24': 'Podstatné jméno dynastie se píše s y. Chybný tvar je ve skupině D.',
+  'cz-2026-n1:q15:15.1': 'Ptej se, co ovlivňuje přesnost práce. Podmět je prostředí, přísudek je ovlivňuje.',
+  'cz-2026-n1:q15:15.2': 'Ptej se, kdo bude problém popisovat. Podmět je několikanásobný, zahrnuje noviny i deník. Přísudek je budou popisovat.',
+};
+function guideLink(question,exam) {
+  const page=guidePages[exam.id]?.[Number(String(question.no).split('.')[0])-1];
+  return exam.files.guide?.path?pdfLink(exam.files.guide.path,'Zdůvodnění řešení CERMAT',page||undefined):'';
+}
 async function json(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error('Načtení dat se nezdařilo.');
@@ -32,6 +52,10 @@ async function json(path) {
 async function boot() {
   [data, facts, practiceIndex] = await Promise.all([json('./data/subject-cz.json'), json('./data/facts.json'), json('./data/practice-regions.json')]);
   examMap = new Map(data.exams.map(exam => [exam.id, exam]));
+  data.questions=data.questions.map(q=>{
+    const reviewed=reviewedTopics[q.id];
+    return reviewed?{...q,category:reviewed[0],topics:reviewed[1]}:q;
+  });
   const separated = data.questions.flatMap(reviewedParts);
   questionMap = new Map([...data.questions,...separated].map(question => [question.id, question]));
   standalonePractice = findStandalonePractice(data.questions, separated, practiceIndex.regions);
@@ -56,10 +80,17 @@ function bestFor(examId) {
   const scores = listAttempts('submitted').filter(a=>a.examId===examId && a.result?.final).map(a=>a.result.points);
   return scores.length ? Math.max(...scores) : null;
 }
+function assessedRow(row, record) {
+  return row.hasAnswer ?? hasAnyAnswer(record.answers?.[row.id]);
+}
+function mistake(row,record) {
+  return !row.pending && !row.correct && assessedRow(row,record);
+}
 function topicStats(category) {
-  const rows = listAttempts('submitted').flatMap(a=>a.result?.rows || []).filter(row=>!row.pending && (!category||questionMap.get(row.id)?.category===category));
-  const total = rows.reduce((n,row)=>n+row.max,0);
-  return { rows, pct:total?Math.round(100*rows.reduce((n,row)=>n+row.points,0)/total):null };
+  const rows=listAttempts('submitted').flatMap(record => (record.result?.rows || [])
+    .filter(row=>!row.pending && assessedRow(row,record) && (!category||questionMap.get(row.id)?.category===category)));
+  const total=rows.reduce((n,row)=>n+row.max,0);
+  return {rows,pct:total?Math.round(100*rows.reduce((n,row)=>n+row.points,0)/total):null};
 }
 function nextFact() {
   const previous = pref('fact',-1);
@@ -177,19 +208,19 @@ function findStandalonePractice(questions, separated, regions) {
   });
   return [...whole,...separated];
 }
-function practicePool(category,tags,mode='topics') {
+function practicePool(category,tags,deduplicate=true) {
   const unique=new Map();
-  const candidates = mode==='mix'&&!tags.size ? data.questions : standalonePractice;
+  const candidates = standalonePractice;
   for(const q of candidates){
     if(!q.keyVerified||!(q.practiceBand||practiceIndex.regions[q.id])||(category&&q.category!==category))continue;
     if(tags.size&&![...tags].some(t=>t==='vyjmenovana'?listedWords.has(q.id):q.topics.includes(t)))continue;
-    const key=practiceIndex.duplicates[q.id]||q.id;
+    const key=deduplicate?(practiceIndex.duplicates[q.id]||q.id):q.id;
     if(!unique.has(key))unique.set(key,q);
   }
   return [...unique.values()];
 }
 function practiceView() {
-  if(topicOverview)return UI.heading({title:'Procvičování podle témat',back:button('← Zpět na testy','home','','text-button')})+'<p class="practice-lead">Vyber oblast a sestav si vlastní sadu úloh. Každý pokus má své odpovědi, pracovní papír a výsledky.</p><div class="topic-grid">'+topicCards()+'</div>'+button('Sestavit test z více oblastí','practice','all','text-button');
+  if(topicOverview)return UI.heading({title:'Procvičování podle témat',back:button('← Zpět na testy','home','','text-button')})+'<p class="practice-lead">Vyber oblast a sestav si vlastní sadu úloh. Každý pokus má své odpovědi, pracovní papír a výsledky.</p>'+unfinishedMarkup()+'<div class="topic-grid">'+topicCards()+'</div>'+button('Sestavit test z více oblastí','practice','all','text-button');
   const cat = topics.find(c=>c.id===selectedCategory);
   const selected = cat?[cat]:topics;
   const stats = topicStats(selectedCategory);
@@ -212,11 +243,11 @@ function practiceView() {
 function updatePractice() {
   practiceCount = Number(document.getElementById('practice-count').value);
   practiceTags = new Set([...app.querySelectorAll('input[name="topic-tag"]:checked')].map(i=>i.value));
-  const pool = practicePool(selectedCategory,practiceTags,practiceMode);
+  const pool = practicePool(selectedCategory,practiceTags);
   const valid = Number.isInteger(practiceCount) && practiceCount>=1 && practiceCount<=data.questions.length;
   const size = Math.min(practiceCount,pool.length);
   const text = !pool.length?'Pro tento výběr nejsou dostupné ověřené úlohy.':!valid?'Zadej kladný celý počet úloh.':`Test bude mít ${size} ${plural(size,'úlohu','úlohy','úloh')}.`;
-  document.getElementById('practice-availability').innerHTML = `<strong>${countTasks(pool.length)} k dispozici</strong><span>${text}</span>`;
+  document.getElementById('practice-availability').innerHTML = `<strong>${countTasks(pool.length)} k dispozici</strong><span>${text}${size?' · Originální úlohy CERMAT.':''}</span>`;
   const start=document.getElementById('practice-generate');
   start.disabled=!valid||!size;
   start.textContent=start.disabled?'Spustit procvičování':size===1?'Spustit 1 úlohu':`Spustit procvičování ${/^(4|6|7|16|17)/.test(String(size))?'se':'s'} ${size} úlohami`;
@@ -269,6 +300,40 @@ function pageMarkup(exam, pageNumber, key, pageQuestions, label, band, practiceN
     </div><details class="pdf-transcript"><summary>Text stránky</summary><div class="pdf-transcript-text"></div></details>
     ${pageQuestions.length&&!readOnlyPaper?`<div class="final-answers cz-answer-stack">${window.CermatWorksheet.answerHeading()}${pageQuestions.map(q=>answerForm(q,attempt.answers[q.id],practiceNumber)).join('')}</div>`:''}</section>`;
 }
+function clearPracticeFeedback() {
+  const panel=document.getElementById('cz-practice-feedback');
+  if(panel)panel.textContent='';
+}
+function practiceFeedback(question) {
+  const answer=attempt.answers[question.id];
+  const check=attempt.practiceChecks?.[question.id];
+  if(!check||JSON.stringify(check.latest.answer)!==JSON.stringify(answer))return '';
+  const row=scoreQuestion(question,answer), exam=examMap.get(question.examId);
+  const fields=question.parts.length?question.parts:[{no:'value',officialAnswer:question.officialAnswer}];
+  const label=row.pending?'K ruční kontrole':row.correct?'Správně':row.points?'Částečně správně':'Chyba';
+  const lines=fields.map(part=>{
+    const prefix=part.no==='value'?'':part.no+' · ';
+    return `<p>${html(prefix)}Tvoje odpověď <strong>${html(answer[part.no]||'—')}</strong> · správná odpověď <strong>${html(part.officialAnswer||'viz klíč')}</strong></p>`;
+  }).join('');
+  const key=pdfLink(exam.files.key.path,'Vysvětlení a bodování v klíči',question.keyPage);
+  const guide=guideLink(question,exam);
+  const evidence=pdfLink(exam.files.paper.path,'Zadání a výchozí text',question.contextPages?.[0]||question.anchor.page);
+  const explanation=reviewedExplanations[question.id];
+  const first=check.first.label!==label?`<p>První pokus · ${html(check.first.label)}</p>`:'';
+  return `<p><strong>${label}</strong></p>${lines}${first}${explanation?`<p>${html(explanation)}</p>`:''}${question.rubric?`<p>${html(question.rubric)}</p>`:''}<div class="inline-key-links">${key}${guide}${evidence}</div>`;
+}
+function checkPractice() {
+  if(view!=='exam'||readOnlyPaper||attempt.examId)return;
+  const question=questionMap.get(attempt.questionIds[attempt.currentIndex]);
+  const answer=attempt.answers[question.id], panel=document.getElementById('cz-practice-feedback');
+  if(!hasAnyAnswer(answer)){panel.textContent='Nejdřív zadej odpověď.';return;}
+  const row=scoreQuestion(question,answer);
+  const label=row.pending?'K ruční kontrole':row.correct?'Správně':row.points?'Částečně správně':'Chyba';
+  const checks=attempt.practiceChecks??={}, verdict={label,answer:structuredClone(answer)};
+  checks[question.id]={first:checks[question.id]?.first??verdict,latest:verdict};
+  panel.innerHTML=practiceFeedback(question);
+  saveNow();
+}
 function workspace() {
   const questions = attempt.questionIds.map(id=>questionMap.get(id));
   const exam = attempt.examId ? examMap.get(attempt.examId) : null;
@@ -277,7 +342,7 @@ function workspace() {
   const numbers = exam?.pageSizes.map((_,i)=>i+1);
   const title = html(attempt.title);
   const practiceNumber = exam ? null : attempt.currentIndex + 1;
-  const source = exam ? `${exam.year} · cvičný limit ${exam.durationMinutes} min · ${exam.maxPoints} b.` : `${activeExam.year} · ${html(activeExam.title)} · původní úloha ${activeQuestion.no}`;
+  const source = exam ? `Originál CERMAT · ${exam.year} · ${html(exam.title)} · cvičný limit ${exam.durationMinutes} min · ${exam.maxPoints} b.` : `Originál CERMAT · ${activeExam.year} · ${html(activeExam.title)} · úloha ${activeQuestion.no}`;
   const bands=exam?numbers.map(p=>[p]):activeQuestion.practiceBand?[activeQuestion.practiceBand]:practiceIndex.regions[activeQuestion.id];
   const pageParts = bands.map((band,i) => {
     const p=band[0];
@@ -294,6 +359,7 @@ function workspace() {
       <div class="cz-practice-header"><div><h1>Úloha ${practiceNumber} z ${questions.length}</h1></div><div class="row">
       ${button('Předchozí','step','-1','',attempt.currentIndex===0?'disabled':'')}${button('Další','step','1','',attempt.currentIndex===questions.length-1?'disabled':'')}</div></div>`}
     <div class="cz-paper-scroll"><div class="cz-paper-inner"><div class="exam-paper-stack">${pageParts}</div></div></div>
+    ${!exam&&!readOnlyPaper?`<div class="workspace-bottom">${button('Ověřit odpověď','check-practice','','text-button')}<div role="status" id="cz-practice-feedback">${practiceFeedback(activeQuestion)}</div></div>`:''}
     <div class="workspace-bottom">${button(readOnlyPaper?'Zpět na výsledek':'Uložit a odejít',readOnlyPaper?'result':'leave',attempt.id)}
     ${!exam&&!readOnlyPaper&&attempt.currentIndex<questions.length-1?button('Další úloha','step','1','p'):''}
     ${!readOnlyPaper?button('Odevzdat test','finish','','p'):''}</div>`;
@@ -341,11 +407,11 @@ function setupPaper() {
 function resultView() {
   const result = attempt.result;
   const exam = examMap.get(attempt.examId);
-  const rows = result.rows.filter(row=>reviewFilter==='all'||(reviewFilter==='mistakes'&&!row.correct&&!row.pending)||(reviewFilter==='pending'&&row.pending));
+  const rows = result.rows.filter(row=>reviewFilter==='all'||(reviewFilter==='mistakes'&&mistake(row,attempt))||(reviewFilter==='pending'&&row.pending));
   return `<header class="result-heading"><div class="row">${button('Zpět na testy','home')}${button('Historie','history')}</div><h1>${html(attempt.title)}</h1></header>
     <section class="card result-score"><div class="big" id="score-points">${result.points} / ${result.max}</div><div><strong>${result.final?result.pct+' % úspěšnost':'Dosud přidělené body'}</strong><p class="mut">${result.pendingCount?`K ruční kontrole · ${countTasks(result.pendingCount)} · max. ${result.pendingMax} b.`:`Čas ${clock(attempt.elapsedMs)} · ${answered(attempt)} / ${result.rows.length} zodpovězeno.`}</p></div></section>
     ${exam?`<div class="inline-key-links">${pdfLink(exam.files.paper.path,'Oficiální zadání PDF')}${pdfLink(exam.files.key.path,'Oficiální klíč PDF')}${exam.files.guide?.path?pdfLink(exam.files.guide.path,'Komentované řešení PDF'):''}</div>`:''}
-    <div class="row result-summary-actions">${button('Uložený pracovní papír','saved-paper')}${button('Procvičit chyby','retry-mistakes','','',result.rows.some(r=>!r.correct&&!r.pending)?'':'disabled')}</div>
+    <div class="row result-summary-actions">${button('Uložený pracovní papír','saved-paper')}${button('Procvičit chyby','retry-mistakes','','',result.rows.some(r=>mistake(r,attempt))?'':'disabled')}</div>
     <div class="review-heading"><h2>Kontrola odpovědí</h2><span>${rows.length} / ${result.rows.length}</span></div>
     <div class="row result-summary-actions">${[['all','Všechny'],['mistakes','Chyby'],['pending','K ruční kontrole']].map(([id,label])=>button(label,'filter',id,'',`aria-pressed="${id===reviewFilter}"`)).join('')}</div>
     ${rows.length?rows.map(resultRow).join(''):'<p class="mut">V tomto výběru nejsou žádné úlohy.</p>'}`;
@@ -356,15 +422,16 @@ function resultRow(row) {
   const answer = attempt.answers[q.id] || {};
   const your = q.parts.length?q.parts.map(p=>`${p.no} · ${answer[p.no]||'—'}`).join('\n'):answer.value||'—';
   const expected = q.parts.length ? q.parts.map(p=>`${p.no} · ${p.officialAnswer}`).join('\n') : q.officialAnswer;
-  const hasWrittenAnswer = Object.values(answer).some(value=>String(value).trim());
-  const state = row.pending?'Ke kontrole':row.correct?'Správně':row.answered?'Zkontroluj řešení':'Nevyplněno';
+  const hasWrittenAnswer = hasAnyAnswer(answer);
+  const state = row.pending?'K ruční kontrole':row.correct?'Správně':hasWrittenAnswer?row.points?'Částečně správně':'Chyba':'Vynecháno';
   const points = row.pending?'— / '+row.max:row.points+' / '+row.max;
   const number = attempt.examId ? q.no : attempt.questionIds.indexOf(q.id) + 1;
   return `<article class="card answer-review" id="review-${q.id}"><div class="review-heading"><h2>Úloha ${number}</h2><span class="${row.correct?'ok':row.pending?'':'bad'}">${state} · ${points} b.</span></div>
-    ${attempt.examId?'':`<p class="practice-source">${exam.year} · ${html(exam.title)} · původní úloha ${q.no}</p>`}
+    ${attempt.examId?'':`<p class="practice-source">Originál CERMAT · ${exam.year} · ${html(exam.title)} · úloha ${q.no}</p>`}
     <p class="review-question">${html(q.prompt.replace(/\s+/g,' ').slice(0,380))}</p>
     <div class="review-answer-grid"><div><span class="mut">Tvoje odpověď</span><pre class="key-text">${html(your)}</pre></div><div><span class="mut">Oficiální klíč</span><pre class="key-text">${html(expected||'Viz klíč PDF.')}</pre></div></div>
-    <div class="inline-key-links">${pdfLink(exam.files.paper.path,'Zadání',q.anchor.page)}${pdfLink(exam.files.key.path,'Klíč a bodování',q.keyPage)}</div>
+    <div class="inline-key-links">${pdfLink(exam.files.paper.path,'Zadání',q.anchor.page)}${pdfLink(exam.files.key.path,'Klíč a bodování',q.keyPage)}${guideLink(q,exam)}</div>
+    ${reviewedExplanations[q.id]?`<p>${html(reviewedExplanations[q.id])}</p>`:''}
     ${row.open?`<details class="result-source"><summary>Pravidla bodování</summary><pre class="key-text">${html(q.rubric || 'Podrobnosti jsou v klíči správných řešení.')}</pre></details>
       ${hasWrittenAnswer?`<div class="manual-review"><label for="manual-${q.id}">Body podle klíče</label><select id="manual-${q.id}" data-manual="${q.id}"><option value="">${row.pending?'Vyber body':'Bez ručního hodnocení'}</option>${Array.from({length:q.points+1},(_,i)=>`<option value="${i}" ${attempt.manualScores?.[q.id]===i?'selected':''}>${i} / ${q.points}</option>`).join('')}</select></div>`:''}`:''}
     </article>`;
@@ -491,6 +558,7 @@ function switchView(next) {
   render();
 }
 async function submit() {
+  if(!attempt||attempt.status!=='active'||view!=='exam')return;
   finishActiveInk();pauseClock();
   attempt.result=scoreAttempt(attempt,questionMap);
   attempt.status='submitted';
@@ -512,6 +580,7 @@ function updateAnswer(element) {
   attempt.answers[id] ||= {};
   attempt.answers[id][element.dataset.part]=element.value;
   const clear=element.closest('.cz-answer')?.querySelector('.clear-answer');
+  if(!attempt.examId)clearPracticeFeedback();
   if(clear)clear.disabled=!Object.values(attempt.answers[id]).some(value=>String(value).trim());
   refreshAnswerCount();
   queueSave();
@@ -523,6 +592,7 @@ function refreshAnswerCount() {
 }
 function resetAnswer(id) {
   delete attempt.answers[id];
+  clearPracticeFeedback();
   const section=document.getElementById('task-'+id);
   const clear=section?.querySelector('.clear-answer');if(clear)clear.disabled=true;
   section?.querySelectorAll('input,select,textarea').forEach(element=>{
@@ -613,6 +683,7 @@ async function action(event) {
     const blank=attempt.questionIds.length-answered(attempt);
     openModal('Odevzdat test?',`<p>${blank?`Některé úlohy ještě nemají úplnou odpověď (${blank}).`:'Zkontrolujeme odpovědi podle oficiálního klíče.'}</p>`,'Odevzdat',()=>submit().catch(e=>notice(e.message)));
   } else if(name==='clear-answer')resetAnswer(value);
+  else if(name==='check-practice')checkPractice();
   else if(name==='zoom'){
     zoom=value==='100'?100:Math.min(225,Math.max(100,zoom+Number(value)));
     updateZoom();
@@ -630,8 +701,8 @@ async function action(event) {
   else if(name==='retry-mistakes'){
     const config=attempt.practice;
     const focused=config && (config.mode==='topics'||config.tags?.length);
-    const allowed=focused?new Set(practicePool(config.category,new Set(config.tags)).map(q=>q.id)):null;
-    const questions=attempt.result.rows.filter(r=>!r.pending&&!r.correct&&(!allowed||allowed.has(r.id))).map(r=>questionMap.get(r.id));
+    const allowed=focused?new Set(practicePool(config.category,new Set(config.tags),false).map(q=>q.id)):null;
+    const questions=attempt.result.rows.filter(r=>mistake(r,attempt)&&(!allowed||allowed.has(r.id))).map(r=>questionMap.get(r.id));
     if(questions.length){
       const repeat=newAttempt('practice','Oprava chyb',questions);
       if(focused)repeat.practice={...config};
@@ -674,7 +745,7 @@ app.addEventListener('submit',async event=>{
   if(event.target.id!=='practice-form')return;
   event.preventDefault();
   updatePractice();
-  const pool=practicePool(selectedCategory,practiceTags,practiceMode);
+  const pool=practicePool(selectedCategory,practiceTags);
   if(!pool.length||!Number.isInteger(practiceCount)||practiceCount<1)return;
   const title=topics.find(c=>c.id===selectedCategory)?.name||(practiceMode==='mix'?'Náhodný mix':'Procvičování podle témat');
   const record=newAttempt('practice',title,shuffleUnique(pool,practiceCount));

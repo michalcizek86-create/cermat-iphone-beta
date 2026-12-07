@@ -3,12 +3,28 @@ export function isAnswered(q, value) {
   const fields = q.parts.length ? q.parts.map(p => p.no) : ['value'];
   return fields.every(k => String(value?.[k] ?? '').trim().length > 0);
 }
+export function hasAnyAnswer(value) {
+  return Object.values(value ?? {}).some(field => String(field ?? '').trim().length > 0);
+}
+// The key for this task awards points by the number of omitted or extra sentence numbers.
+function verifiedNumberList(q,value) {
+  if(q.id!=='cz-2026-r1:q25'||!q.keyVerified)return null;
+  const numbers=String(value?.value??'').trim();
+  if(!/^\d+(?:\s*,\s*\d+)*$/.test(numbers))return null;
+  const entries=numbers.split(',').map(Number), submitted=new Set(entries), expected=[3,7,10];
+  if(entries.length!==submitted.size)return null;
+  const errors=expected.filter(num=>!submitted.has(num)).length+entries.filter(num=>!expected.includes(num)).length;
+  return Math.max(0,3-errors);
+}
+
 export function scoreQuestion(q, value = {}, manual) {
+  const listScore=verifiedNumberList(q,value);
+  if(listScore!==null)return {id:q.id,points:listScore,max:q.points,pending:false,open:false,hasAnswer:true,answered:true,correct:listScore===q.points};
   const open = q.kind === 'open' || q.kind === 'open-group';
   if (open) {
-    const empty = !Object.values(value).some(v => String(v).trim());
+    const empty = !hasAnyAnswer(value);
     const reviewed = !empty && Number.isInteger(manual) && manual >= 0 && manual <= q.points;
-    return { id: q.id, points: reviewed ? manual : 0, max: q.points, pending: !reviewed && !empty, open, answered: isAnswered(q,value), correct: reviewed && manual === q.points };
+    return { id: q.id, points: reviewed ? manual : 0, max: q.points, pending: !reviewed && !empty, open, hasAnswer: !empty, answered: isAnswered(q,value), correct: reviewed && manual === q.points };
   }
   let points = 0, correctCount = 0;
   if (q.kind === 'choice') {
@@ -20,7 +36,7 @@ export function scoreQuestion(q, value = {}, manual) {
     else if (q.scoreMap && Object.keys(q.scoreMap).length) points = q.scoreMap[correctCount] ?? 0;
     else if (q.kind === 'matching' && q.parts.length === q.points) points = correctCount;
   }
-  return { id: q.id, points, max: q.points, pending: false, open, correctCount, answered: isAnswered(q,value), correct: points === q.points };
+  return { id: q.id, points, max: q.points, pending: false, open, hasAnswer: hasAnyAnswer(value), correctCount, answered: isAnswered(q,value), correct: points === q.points };
 }
 export function scoreAttempt(attempt, questionMap) {
   const rows = attempt.questionIds.map(id => scoreQuestion(questionMap.get(id), attempt.answers[id], attempt.manualScores?.[id]));
