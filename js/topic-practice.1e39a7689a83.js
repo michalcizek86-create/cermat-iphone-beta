@@ -125,8 +125,9 @@
       return entries.filter(entry=>entry.standalone && entry.question.type!=='manual' && !entry.review && !entry.excluded &&
         entry.categories.includes(category) && (!chosen.length || (!entry.subtopicReview && chosen.some(t=>entry.tags.includes(t)))));
     }
-    pool(category,subtopics=[]){
-      return distinct(this.eligible(category,subtopics));
+    pool(category,subtopics=[],{officialOnly=false}={}){
+      const entries=this.eligible(category,subtopics);
+      return distinct(officialOnly?entries.filter(entry=>entry.provenance.kind==='official'):entries);
     }
     mix(){
       return distinct(this.entries.filter(entry=>entry.standalone && entry.question.type!=='manual'));

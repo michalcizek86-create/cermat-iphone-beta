@@ -1,6 +1,6 @@
 import {subjects, topics, questions} from './lessons.js';
 import {facts} from './editorial/facts.js';
-import {archiveSubject, archiveTarget, showArchive} from './archive.js';
+import {archiveTarget, showArchive} from './archive.js';
 import {paperPanel, mountPaper, disposePaper, flushPaper, mountReviewPapers} from './math-paper.js';
 import {enterMotion, fillMotion, setSegment} from './motion.js';
 
@@ -30,16 +30,16 @@ const nav = [
   ['progress','chart','Můj pokrok','Pokrok']
 ];
 const lookup = new Map(questions.map(q=>[q.id,q]));
-const topicRoutes = {'practice-math':'math','practice-cz':'cz'};
-const routes = new Set([...nav.map(([id])=>id),...Object.keys(topicRoutes),'exams','facts','session','results']);
-const isArchiveRoute = value => value==='official'||Object.hasOwn(topicRoutes,value);
+const legacyPracticeRoutes = new Map([['practice-math','math'],['practice-cz','cz']]);
+const routes = new Set([...nav.map(([id])=>id),'exams','facts','session','results']);
+const isArchiveRoute = value => value==='official'||value==='practice';
 const initial = {settings:{minutes:10,date:'',name:''},history:[],stats:{},active:null,result:null};
 let state;
 try {
   const saved=JSON.parse(localStorage.getItem(key));
   state=saved ? {...initial,...saved,settings:{...initial.settings,...saved.settings}} : structuredClone(initial);
 } catch { state=structuredClone(initial); }
-let route = defaultRoute, filter = archiveSubject()==='cz' ? 'czech' : 'math', showHint = false, timer, selected = null;
+let route = defaultRoute, showHint = false, timer, selected = null;
 let overviewExpanded = matchMedia('(min-width: 900px)').matches;
 const dailySeed=Number(dayKeySeed(new Date()));
 let factSubject=dailySeed%2===0?'math':'czech', factPage=8, savedFact=null;
@@ -124,13 +124,15 @@ function paintChrome() {
       <nav class="top-nav" aria-label="Hlavní navigace">${navLinks()}</nav>
     </div>`;
   }
-  const active=['exams','session','results'].includes(route)||topicRoutes[route]?'practice':route;
+  const active=['exams','session','results'].includes(route)?'practice':route;
   for (const button of document.querySelectorAll('.top-nav [data-go],#mobile [data-go]')) {
     if (button.dataset.go===active) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
 }
 function setRoute(next, options={}) {
+  const practiceBookmark = legacyPracticeRoutes.get(next);
+  if (practiceBookmark) next='practice';
   if (!routes.has(next)) next=defaultRoute;
   if(next==='session'&&!state.active)next='home';
   if(next==='results'&&!state.result)next='home';
@@ -142,17 +144,15 @@ function setRoute(next, options={}) {
   const changed=route!==next || !el('top').children.length;
   route=next;
   if (next==='official') archiveTarget(options.archiveView||'home',options.archiveSubject);
-  if (topicRoutes[next] && changed) {
-    filter=topicRoutes[next]==='cz'?'czech':'math';
-    archiveTarget('topics',topicRoutes[next]);
-  }
+  if (next==='practice') archiveTarget('topics',practiceBookmark||options.archiveSubject);
   showHint=false;
   selected=next==='session'&&!s?.exam?s?.draft?.[s.ids[s.index]]??null:null;
-  if(!options.fromHash && changed) history.pushState({route},'',next===defaultRoute?location.pathname+location.search:'#'+next);
+  if (options.fromHash && practiceBookmark) history.replaceState({route},'','#practice');
+  else if(!options.fromHash && changed) history.pushState({route},'',next===defaultRoute?location.pathname+location.search:'#'+next);
   render();
   window.scrollTo(0,0);
-  if(changed) enterMotion(next==='official'?el('archive').querySelector('.archive-header'):el('main'),{distance:next==='session'?0:6});
-  if(options.focus!==false && !topicRoutes[next]) (next==='official'?el('archive').querySelector('h1'):el('main')).focus({preventScroll:true});
+  if(changed) enterMotion(isArchiveRoute(next)?el('archive').querySelector('.archive-header'):el('main'),{distance:next==='session'?0:6});
+  if(options.focus!==false) (isArchiveRoute(next)?el('archive').querySelector('h1'):el('main')).focus({preventScroll:true});
 }
 function navBack() {
   const next=location.hash.slice(1)||defaultRoute;
@@ -276,23 +276,6 @@ function home() {
     ${factFeature()}
     ${review?`<section class="review-card home-review"><h2>Vrať se k chybám</h2><p>${tasks(review)} ${plural(review,'čeká','čekají','čeká')} na druhý pokus.</p><button type="button" class="text-button" data-go="mistakes">Deník chyb</button></section>`:''}
   </div>`;
-}
-function practice() {
-  return `<header class="page-intro"><h1>Procvičování</h1><p>Vyber předmět a procvič si konkrétní téma.</p></header>
-    <div class="practice-controls">${segments(subjectItems,filter,'filter','Předmět','practice-segments')}
-    <div class="row"><button type="button" class="button outline" data-action="practice-cermat">Úlohy CERMAT podle tématu</button><button type="button" class="text-button" data-go="exams">Krátké testy Odraz</button></div></div>`+
-    `<div id="practice-topics">${topicCards()}</div>`;
-}
-function topicCards() {
-  return Object.entries(subjects).filter(([id])=>id===filter).map(([subject])=>{
-    const group=Object.entries(topics).filter(([,t])=>t.subject===subject);
-    return `<section class="topic-group" aria-labelledby="topics-${subject}"><h2 id="topics-${subject}">Vlastní úlohy Odrazu</h2>
-      <div class="topic-grid">${group.map(([id,t])=>{
-        const bank=questions.filter(q=>q.topic===id);
-        const solved=bank.filter(q=>q.level!=='warmup' && state.stats[q.id]?.lastCorrect).length;
-        return `<article class="card topic"><h3>${t.name}</h3><p>${t.tip}</p><div class="topic-bottom"><span>${tasks(bank.filter(q=>!q.level || q.level!=='warmup').length)}${solved?` · ${solved} zvládnuto`:''}</span>${buttons('Rozcvička','start','warmup-'+id,'text-button')}${buttons('Procvičit','start',id,'button outline')}</div></article>`;
-      }).join('')}</div></section>`;
-  }).join('');
 }
 function examView() {
   return heading('Test nanečisto','Změř si síly.','Krátká zkouška z vlastních úloh Odrazu pro trénink tempa. Výsledek a řešení uvidíš po odevzdání.')+
@@ -502,12 +485,11 @@ function render() {
   if (overview) overviewExpanded=overview.open;
   disposePaper();
   paintChrome();
-  const view={home,practice,exams:examView,mistakes:mistakeView,progress:progressView,session:questionView,results,facts:factsView};
+  const view={home,exams:examView,mistakes:mistakeView,progress:progressView,session:questionView,results,facts:factsView};
   main.hidden=isArchiveRoute(route);
   main.innerHTML=view[route]?.()??'';
   document.querySelector('.body').dataset.route=isArchiveRoute(route)?'official':route;
-  el('archive').querySelector('.archive-header').hidden=Boolean(topicRoutes[route]);
-  showArchive(isArchiveRoute(route));
+  showArchive(isArchiveRoute(route)?route:null);
   if(route==='results') mountReviewPapers(main,state.result.id);
   if(route==='session') {
     const newTrack=main.querySelector('.study-track span');
@@ -533,7 +515,6 @@ document.addEventListener('click',event=>{
   const s=state.active;
   switch(action){
     case 'archive-history': setRoute('official',{archiveView:'history',archiveSubject:value});break;
-    case 'practice-cermat': setRoute(filter==='czech'?'practice-cz':'practice-math');break;
     case 'fact-subject': {
       if(factSubject===value)break;
       factSubject=value;savedFact=null;factPage=8;
@@ -569,16 +550,7 @@ document.addEventListener('click',event=>{
     }
     case 'settings': configure();break;
     case 'close': closeDialog();break;
-    case 'subject': filter=value;setRoute('practice');break;
-    case 'filter': {
-      if(filter===value)break;
-      filter=value;
-      setSegment(control.closest('.segmented'),control);
-      const list=el('practice-topics');
-      list.innerHTML=topicCards();
-      enterMotion(list,{duration:230,distance:4});
-      break;
-    }
+    case 'subject': setRoute('practice',{archiveSubject:value==='czech'?'cz':value});break;
     case 'start': start(value);break;
     case 'replace': start(value,true);break;
     case 'resume':
@@ -655,7 +627,7 @@ document.addEventListener('submit',e=>{
 });
 document.querySelector('.skip').addEventListener('click',event=>{
   event.preventDefault();
-  const target=isArchiveRoute(route) ? el('archive').querySelector((topicRoutes[route]||document.body.classList.contains('archive-paper'))?'iframe:not([hidden])':'h1') : el('main');
+  const target=isArchiveRoute(route) ? el('archive').querySelector(document.body.classList.contains('archive-paper')?'iframe:not([hidden])':'h1') : el('main');
   target?.focus();
 });
 addEventListener('popstate',navBack);

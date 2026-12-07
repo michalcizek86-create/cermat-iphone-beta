@@ -155,6 +155,7 @@
   }
 
   function report() {
+    if (root.dataset.archivePanel==='topics' && app.matches('.homev')) showTopics();
     const next = app.matches('.paperview') ? 'paper' : app.matches('.homev') ? 'library' : 'content';
     prepareLibrary(next);
     if (next===layout) return;
@@ -167,17 +168,29 @@
     if (isMath) go('home');
     else {
       // Reuse the return action from the native Czech library, history and settings.
-      const back = app.querySelector(czechActions.home) ||
-        [...app.querySelectorAll('button')].find(button=>button.textContent.trim()==='Zpět na testy');
-      back?.click();
+      if (!app.querySelector(czechActions.home)) app.querySelector(czechActions.topics)?.click();
+      app.querySelector(czechActions.home)?.click();
+    }
+  }
+
+  function showTopics() {
+    if (isMath) go('topics');
+    else if (!app.querySelector(':scope > .topic-grid')) {
+      const action = app.querySelector(czechActions.topics);
+      if (!action) showLibrary();
+      (action || app.querySelector(czechActions.topics))?.click();
     }
   }
 
   function navigate(target) {
-    if (app.matches('.paperview')) return;
+    if (app.matches('.paperview') || !['home','progress','mix','search','history','topics','settings'].includes(target)) return;
+    root.dataset.archivePanel = target;
+    if (target==='topics') {
+      showTopics();
+      return;
+    }
     if (['progress','mix','search','home'].includes(target)) {
       showLibrary();
-      root.dataset.archivePanel = target;
       if (target==='progress' || target==='mix') {
         const panel = app.querySelector(target==='progress' ? '.notebook-progress' : '.mix-feature');
         panel?.scrollIntoView({behavior:window.CermatMotion?.scrollBehavior || 'auto'});
@@ -189,7 +202,6 @@
       if (target==='home') window.scrollTo(0,0);
       return;
     }
-    if (!['history','topics','settings'].includes(target)) return;
     if (isMath) {
       go(target);
       return;

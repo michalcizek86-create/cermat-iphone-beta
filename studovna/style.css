@@ -395,17 +395,9 @@ html:has(.body[data-route=official]) { overflow: hidden; }
 .body[data-route=official] { height: 100dvh; min-height: 0; overflow: hidden; }
 .body[data-route=official] footer, .archive-paper .archive-header, .archive-paper #top, .archive-paper #mobile { display: none; }
 
-/* Practice topics, progress and results */
-.practice-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 15px; }
-.topic-group + .topic-group { margin-top: 23px; }
-.topic-group h2 { margin-bottom: 8px; }
-.topic-grid, .exam-grid, .progress-split { display: grid; gap: 10px; }
-.topic-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
-.topic { display: flex; flex-direction: column; gap: 6px; border-radius: 8px; }
-.topic h3 { font-size: 1.37rem; }
-.topic p, .exam-card > p { color: var(--sub); }
-.topic-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: auto; padding-top: 7px; }
-.topic-bottom span { color: var(--sub); font-size: .91rem; }
+/* Short tests, progress and results */
+.exam-grid, .progress-split { display: grid; gap: 10px; }
+.exam-card > p { color: var(--sub); }
 .exam-grid, .progress-split { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .exam-card .subject-icon { margin-bottom: 9px; }
 .exam-card p, .exam-info ul { margin-top: 6px; color: var(--sub); }
@@ -634,14 +626,13 @@ dialog::backdrop { background: #25252555; }
   .archive-subjects.segmented { gap: 7px; }
   .archive-options summary { min-height: 44px; padding-inline: 8px; }
   .archive-modes :is(button, span) { min-height: 35px; padding: 5px 6px; }
-  .topic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .study-head .eyebrow { font-size: .78rem; }
 }
 @media (max-width: 570px) {
   .mini-test { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 8px; padding: 9px; }
   .mini-test .button { grid-column: 2; justify-self: start; margin-inline-start: 0; }
   .mini-test p { font-size: .93rem; }
-  .topic-grid, .progress-split, .facts-grid { grid-template-columns: minmax(0,1fr); }
+  .progress-split, .facts-grid { grid-template-columns: minmax(0,1fr); }
   .facts-layout { display: flex; flex-direction: column; }
   .facts-layout > * { width: 100%; }
   .facts-author .fact-portrait { display: flex; }

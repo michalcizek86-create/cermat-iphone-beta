@@ -3,6 +3,7 @@
   const T=root.CermatTopics,e=root.CermatPaper.safe,js=v=>e(JSON.stringify(String(v)));
   let api,category='numbers',config={subtopics:[],count:20},ready=Promise.resolve();
   const catalog=new T.Catalog(root.CERMAT_TOPIC_TAGS||[]);
+  const practicePool=(category,subtopics)=>catalog.pool(category,subtopics,{officialOnly:document.documentElement.dataset.archivePanel==='topics'});
   function refresh(){catalog.refresh(api.getTests());}
   function allRecords(){const records=new Map();for(const r of [...api.store.records.values(),...api.store.history.values()]){const old=records.get(r.attemptId);if(!old||r.updatedAt>old.updatedAt)records.set(r.attemptId,r);}return[...records.values()];}
   const summary=id=>T.summarize(allRecords(),id);
@@ -21,7 +22,7 @@
 
   function cards(){
     return `<div class="topic-grid">${T.CATEGORIES.map(c=>{
-      const stats=summary(c.id), pool=catalog.pool(c.id), unfinished=drafts(c.id);
+      const stats=summary(c.id), pool=practicePool(c.id), unfinished=drafts(c.id);
       return root.CermatUI.topic({id:c.id,title:c.name,description:c.intro,count:`${pool.length} ${plural(pool.length,'dostupná úloha','dostupné úlohy','dostupných úloh')} <span>·</span> ${c.topics.length} podtémat`,
         stats:stats.completed?`<span><b>${stats.completed}</b> ${plural(stats.completed,'dokončený test','dokončené testy','dokončených testů')}</span>`:'',accuracy:stats.accuracy,
         actions:`<button class="topic-practice-action" onclick="CermatPractice.configure(${js(c.id)})" aria-label="Procvičovat ${e(c.name)}">Procvičovat</button>`,
@@ -37,12 +38,12 @@ function heading(title,back='home'){return root.CermatUI.heading({title,back:`<b
   }
   function categoryView(){
     refresh();const c=T.CATEGORIES.find(c=>c.id===category);
-    return `${heading(c.name,'topics')}<p class="practice-lead">${e(c.intro)}</p><div class="practice-layout"><form class="practice-config" onsubmit="event.preventDefault();CermatPractice.generate()"><h2>Sestav si procvičování</h2><fieldset class="subtopic-picker"><legend>Co chceš procvičit?</legend><p>Bez výběru použijeme celou oblast. Více podtémat spojíme do jednoho výběru.</p><div class="subtopic-options">${c.topics.map(([id,name])=>{const n=catalog.pool(c.id,[id]).length;return `<label><input type="checkbox" name="practice-subtopic" value="${id}" ${config.subtopics.includes(id)?'checked':''} ${n?'':'disabled'}><span>${e(name)}</span><small>${n}</small></label>`;}).join('')}</div><button type="button" class="text-button" onclick="CermatPractice.clearSubtopics()">Vybrat celou oblast</button></fieldset><fieldset class="practice-count"><legend>Kolik úloh?</legend><div class="count-presets">${[10,20,30].map(n=>`<button type="button" data-count="${n}" aria-pressed="${config.count===n}" onclick="CermatPractice.count(${n})">${n}</button>`).join('')}<label>Vlastní počet<input type="number" id="practice-count" min="1" max="1000" step="1" inputmode="numeric" value="${config.count}" required></label></div></fieldset><div class="practice-availability" id="practice-availability" aria-live="polite"></div><button class="p practice-generate" id="practice-generate" type="submit">Vygenerovat a začít</button><p class="practice-caption">Pořadí úloh se uloží. Kdykoli můžeš odejít a později pokračovat se stejným zadáním.</p><p class="practice-form-message" id="practice-form-message" role="status"></p></form>${statsMarkup(c)}</div>`;
+    return `${heading(c.name,'topics')}<p class="practice-lead">${e(c.intro)}</p><div class="practice-layout"><form class="practice-config" onsubmit="event.preventDefault();CermatPractice.generate()"><h2>Sestav si procvičování</h2><fieldset class="subtopic-picker"><legend>Co chceš procvičit?</legend><p>Bez výběru použijeme celou oblast. Více podtémat spojíme do jednoho výběru.</p><div class="subtopic-options">${c.topics.map(([id,name])=>{const n=practicePool(c.id,[id]).length;return `<label><input type="checkbox" name="practice-subtopic" value="${id}" ${config.subtopics.includes(id)?'checked':''} ${n?'':'disabled'}><span>${e(name)}</span><small>${n}</small></label>`;}).join('')}</div><button type="button" class="text-button" onclick="CermatPractice.clearSubtopics()">Vybrat celou oblast</button></fieldset><fieldset class="practice-count"><legend>Kolik úloh?</legend><div class="count-presets">${[10,20,30].map(n=>`<button type="button" data-count="${n}" aria-pressed="${config.count===n}" onclick="CermatPractice.count(${n})">${n}</button>`).join('')}<label>Vlastní počet<input type="number" id="practice-count" min="1" max="1000" step="1" inputmode="numeric" value="${config.count}" required></label></div></fieldset><div class="practice-availability" id="practice-availability" aria-live="polite"></div><button class="p practice-generate" id="practice-generate" type="submit">Vygenerovat a začít</button><p class="practice-caption">Pořadí úloh se uloží. Kdykoli můžeš odejít a později pokračovat se stejným zadáním.</p><p class="practice-form-message" id="practice-form-message" role="status"></p></form>${statsMarkup(c)}</div>`;
   }
   function readConfig(){const count=document.getElementById('practice-count');if(count){config.count=Number(count.value);config.subtopics=[...document.querySelectorAll('[name="practice-subtopic"]:checked')].map(x=>x.value);}return config;}
   function preview(){
     if(!document.getElementById('practice-count'))return;readConfig();
-    const pool=catalog.pool(category,config.subtopics),valid=Number.isInteger(config.count)&&config.count>=1&&config.count<=1000,n=Math.min(config.count,pool.length),output=document.getElementById('practice-availability');
+    const pool=practicePool(category,config.subtopics),valid=Number.isInteger(config.count)&&config.count>=1&&config.count<=1000,n=Math.min(config.count,pool.length),output=document.getElementById('practice-availability');
     output.innerHTML=`<strong>${pool.length} ${plural(pool.length,'dostupná úloha','dostupné úlohy','dostupných úloh')}</strong><span>${!valid?'Zadej celé číslo od 1 do 1 000.':!pool.length?'Pro tento výběr zatím nejsou ověřené úlohy. Zkus jiná podtémata.':config.count>pool.length?'Požaduješ '+config.count+' '+plural(config.count,'úlohu','úlohy','úloh')+'. Test bude mít '+pool.length+' '+plural(pool.length,'úlohu','úlohy','úloh')+'. Další úlohy nedoplňujeme.':'Připravíme '+n+' '+plural(n,'náhodně vybranou úlohu','náhodně vybrané úlohy','náhodně vybraných úloh')+'.'}</span>`;
     const origins=[...new Set(pool.map(entry=>entry.provenance.kind))];
     if(origins.length){
@@ -57,13 +58,13 @@ function heading(title,back='home'){return root.CermatUI.heading({title,back:`<b
   }
   async function generate(){
     const button=document.getElementById('practice-generate'),message=document.getElementById('practice-form-message');if(button)button.disabled=true;
-    try{readConfig();await ready;if(!api.bankReady())throw new Error('Ještě načítám uloženou knihovnu. Zkus to prosím za okamžik.');refresh();const pool=catalog.pool(category,config.subtopics),previous=allRecords().filter(r=>r.kind==='topic-practice'&&r.practice.category===category).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
+    try{readConfig();await ready;if(!api.bankReady())throw new Error('Ještě načítám uloženou knihovnu. Zkus to prosím za okamžik.');refresh();const pool=practicePool(category,config.subtopics),previous=allRecords().filter(r=>r.kind==='topic-practice'&&r.practice.category===category).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
       const entries=T.choose(pool,config.count,previous?.questions||[]),record=T.createSession(entries,{category,subtopics:config.subtopics,requested:config.count,available:pool.length});api.start(record);
     }catch(error){if(message)message.textContent=error.message;else api.notify(error.message);if(button)button.disabled=false;}
   }
   function repeat(record,mistakes=false){
     refresh();category=record.practice.category;config={subtopics:[...record.practice.subtopics],count:record.practice.requested};
-    if(!mistakes){try{const pool=catalog.pool(category,config.subtopics),entries=T.choose(pool,config.count,record.questions);api.start(T.createSession(entries,{category,subtopics:config.subtopics,requested:config.count,available:pool.length}));}catch(error){api.notify(error.message);}return;}
+    if(!mistakes){try{const pool=practicePool(category,config.subtopics),entries=T.choose(pool,config.count,record.questions);api.start(T.createSession(entries,{category,subtopics:config.subtopics,requested:config.count,available:pool.length}));}catch(error){api.notify(error.message);}return;}
     const wrong=new Set((record.result?.rows||[]).filter(r=>r.g<r.m&&!r.pend&&(r.manual||T.hasAnswer(record.answers?.[r.ref]))).map(r=>r.ref));
     // Keep the exact variant the pupil solved, even if a newer pool prefers the original.
     const eligible=new Set(catalog.eligible(category,config.subtopics).map(entry=>entry.key));

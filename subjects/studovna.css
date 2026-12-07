@@ -15,13 +15,21 @@ html[data-studovna] .homev .sbar:not([hidden]) { margin: 0 0 12px; }
 html[data-studovna] .homev .notebook-layout { display: block; }
 html[data-studovna] .homev .notebook-margin { margin-top: 20px; padding: 0; border: 0; }
 html[data-studovna] .homev .test-library { margin-top: 0; }
-html[data-studovna] main.homev {
+html[data-studovna] main.homev,
+html[data-studovna][data-archive-panel="topics"] main.practice-view {
   width: min(1100px, 100% - 2 * clamp(14px, 4vw, 48px));
   max-width: none;
   padding: clamp(14px, 2.4vw, 28px) 0 28px;
 }
 html[data-studovna] main:not(.paperview) { padding-inline: clamp(12px,3vw,36px); }
-html[data-studovna] main.homev:not(.paperview) { padding-inline: 0; }
+html[data-studovna] main.homev:not(.paperview),
+html[data-studovna][data-archive-panel="topics"] main.practice-view:not(.paperview) { padding-inline: 0; }
+html[data-studovna][data-archive-panel="topics"] :is(
+  main.practice-view:has(> .topic-grid) > :is(.practice-heading, .practice-lead),
+  .topic-card-stats:has(> .topic-empty:only-child)
+) {
+  display: none;
+}
 html[data-studovna] .homev .exam-index + .mix-feature { margin-top: 20px; }
 html[data-studovna] .homev .notebook-mix { border-radius: 12px; }
 

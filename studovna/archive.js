@@ -7,6 +7,9 @@ const loadingText = document.getElementById('archive-loading-text');
 const retry = loading.querySelector('[data-archive-retry]');
 const subjectSwitch = section.querySelector('.archive-subjects');
 const subjectButtons = [...subjectSwitch.querySelectorAll('[data-archive-subject]')];
+const title = section.querySelector('.archive-intro h1');
+const description = section.querySelector('.archive-intro p');
+const archiveTools = section.querySelector('.archive-tools');
 const optionsMenu = section.querySelector('.archive-options');
 const returnToYears = section.querySelector('[data-archive-return]');
 const subjects = {
@@ -22,10 +25,7 @@ const frames = new Map();
 let selected = 'math';
 let presented;
 let pendingTarget = '';
-
-export function archiveSubject() {
-  return selected;
-}
+let mode = null;
 
 function remember(subject) {
   selected = subject;
@@ -74,7 +74,8 @@ function paint(signal=true) {
 
   loading.hidden = !visible || !!active?.ready;
   const delayed = !!active?.delayed;
-  const message = delayed ? 'Archiv se načítá pomaleji. Zkus načíst zadání znovu.' : 'Načítám archiv testů…';
+  const message = delayed ? 'Načítání trvá déle. Zkus to znovu.' :
+    mode==='practice' ? 'Načítám témata CERMAT…' : 'Načítám archiv testů…';
   if (loadingText.textContent!==message) loadingText.textContent = message;
   retry.hidden = !delayed;
   const paper = visible && active?.layout==='paper';
@@ -125,11 +126,23 @@ function loadFrame(subject,record) {
   record.element.src = subjects[subject].url;
 }
 
-export function showArchive(visible) {
-  if (section.hidden===!visible) return;
-  section.hidden = !visible;
-  if (visible) load(selected);
+export function showArchive(view) {
+  if (mode===view) return;
+  mode = view;
+  section.hidden = !mode;
+  if (mode) {
+    const practice = mode==='practice';
+    title.textContent = practice ? 'Procvičování' : 'Testy CERMAT';
+    description.textContent = practice ? 'Úlohy CERMAT podle témat' : 'Přijímačky na střední školy · 9. třída';
+    section.setAttribute('aria-label',title.textContent);
+    archiveTools.hidden = practice;
+    load(selected);
+  }
   paint();
+}
+
+function openSubject(subject) {
+  archiveTarget(mode==='practice'?'topics':'home',subject);
 }
 
 export function archiveTarget(target, subject) {
@@ -149,7 +162,7 @@ function select(subject) {
 section.addEventListener('click',event=>{
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.archiveSubject) archiveTarget('home',button.dataset.archiveSubject);
+  if (button.dataset.archiveSubject) openSubject(button.dataset.archiveSubject);
   if (button.dataset.archiveTarget) {
     if (optionsMenu.contains(button) || button===returnToYears) optionsMenu.querySelector('summary').focus();
     archiveTarget(button.dataset.archiveTarget);
@@ -166,7 +179,7 @@ subjectSwitch.addEventListener('keydown',event=>{
   if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
   event.preventDefault();
   const next = event.key==='Home' ? 'math' : event.key==='End' ? 'cz' : selected==='math' ? 'cz' : 'math';
-  archiveTarget('home',next);
+  openSubject(next);
   subjectButtons.find(button=>button.dataset.archiveSubject===next).focus();
 });
 addEventListener('message',event=>{
