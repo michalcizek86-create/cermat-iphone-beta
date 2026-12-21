@@ -5,6 +5,8 @@ import {paperPanel, mountPaper, disposePaper, flushPaper, mountReviewPapers} fro
 import {enterMotion, fillMotion, setSegment} from './motion.js';
 
 const icons = {
+  generator:'<path d="M3 6h3c4.5 0 7.5 12 12 12h3M3 18h3c2 0 3-2 4.2-3.7m3.6-4.6C15 7.8 16 6 18 6h3M18 3l3 3-3 3m0 6 3 3-3 3"/>',
+  refresh:'<path d="M20 6v5h-5M4 18v-5h5"/><path d="M19.5 10a8 8 0 0 0-14-3M4.5 14a8 8 0 0 0 14 3"/>',
   home:'<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-6h6v6"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   clipboard:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6m-6 4h6"/>',
@@ -26,6 +28,7 @@ const defaultRoute = 'home';
 const nav = [
   ['home','home','Můj plán','Plán'],
   ['official','clipboard','Testy CERMAT','Testy'],['practice','target','Procvičovat','Trénink'],
+  ['generator','generator','Generátor','Sady'],
   ['mistakes','loop','Chyby','Chyby'],
   ['progress','chart','Můj pokrok','Pokrok']
 ];
@@ -250,11 +253,18 @@ function home() {
         trainingButton('Spustit trénink','start','daily')}</div>
     </section>
     <div class="home-shortcuts">
+      <div class="gen-shortcuts">
       <button type="button" class="home-choice home-archive" data-go="official">
         <span class="home-topic-icon">${icon('clipboard')}</span>
         <span><strong>Oficiální testy CERMAT</strong><small>Původní zadání, časový limit a pracovní papír.</small></span>
         <span class="home-choice-plus" aria-hidden="true">→</span>
       </button>
+      <button type="button" class="home-choice" data-go="generator">
+        <span class="home-topic-icon">${icon('generator')}</span>
+        <span><strong>Generátor úloh</strong><small>Vlastní sada z matematiky nebo češtiny.</small></span>
+        <span class="home-choice-plus" aria-hidden="true">+</span>
+      </button>
+      </div>
       <section class="home-topic-section" aria-labelledby="home-topics-title">
         <h2 id="home-topics-title">Procvičování podle témat</h2>
         <div class="home-choices">
@@ -476,7 +486,10 @@ function closeDialog() { if(dialog.open)dialog.close(); }
 function configure() {
   openDialog('Tvůj studijní plán',`<form id="settings-form"><label>Jak ti máme říkat?<input name="name" maxlength="24" placeholder="Nepovinné" value="${esc(state.settings.name)}"></label><label>Denní cíl<select name="minutes">${[5,10,15].map(m=>`<option value="${m}" ${state.settings.minutes===m?'selected':''}>${m} minut</option>`).join('')}</select></label><label>Datum přijímaček<input name="date" type="date" min="2020-01-01" max="2099-12-31" value="${esc(state.settings.date)}"></label><p class="form-note">Plán, výsledky i rozpracovaný trénink se ukládají v tomto prohlížeči.</p><button class="button primary" type="submit">Uložit plán</button></form>`);
 }
+let generatorCleanup, generatorIntent, renderCycle=0;
 function render() {
+  const viewId=++renderCycle;
+  generatorCleanup?.();generatorCleanup=null;
   clearInterval(timer);
   const main=el('main');
   const previousAttempt=main.querySelector('[data-attempt]')?.dataset.attempt;
@@ -490,6 +503,28 @@ function render() {
   main.innerHTML=view[route]?.()??'';
   document.querySelector('.body').dataset.route=isArchiveRoute(route)?'official':route;
   showArchive(isArchiveRoute(route)?route:null);
+  const shortcut=el('open-generator');
+  if(shortcut)shortcut.hidden=route!=='practice';
+  if(route==='generator'){
+    const intent=generatorIntent||{};
+    generatorIntent=null;
+    main.innerHTML='<p role="status">Načítám generátor…</p>';
+    import('./generator/training.js').then(({openGenerator})=>{
+      if(viewId!==renderCycle)return;
+      generatorCleanup=openGenerator(main,{
+        ...intent,esc,icon,formatTime,openDialog,closeDialog,dayKey,
+        catalog:subject=>setRoute('practice',{archiveSubject:subject}),
+        complete:record=>{
+          if(!state.history.some(row=>row.id===record.id))state.history.unshift(record);
+          save();
+        }
+      });
+    }).catch(error=>{
+      if(viewId!==renderCycle)return;
+      console.error(error);
+      main.innerHTML='<p role="alert">Generátor se nepodařilo načíst. Zkontroluj připojení.</p><button class="button outline" data-go="generator">Zkusit znovu</button>';
+    });
+  }
   if(route==='results') mountReviewPapers(main,state.result.id);
   if(route==='session') {
     const newTrack=main.querySelector('.study-track span');
@@ -586,7 +621,16 @@ document.addEventListener('click',event=>{
     case 'jump': if(s)step(Number(value));break;
     case 'finish': if(s)finish();break;
     case 'submit': finish(true);break;
-    case 'report': state.result=state.history.find(r=>r.id===value);save();setRoute('results');break;
+    case 'open-generator': {
+      generatorIntent={subject:el('archive').querySelector('[data-archive-subject][aria-pressed=true]')?.dataset.archiveSubject};
+      setRoute('generator');break;
+    }
+    case 'report': {
+      const row=state.history.find(r=>r.id===value);
+      if(!row)break;
+      if(row.generator){generatorIntent={report:row};setRoute('generator');break}
+      state.result=row;save();setRoute('results');break;
+    }
   }
 });
 document.addEventListener('input',e=>{

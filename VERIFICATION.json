@@ -1,6 +1,6 @@
 {
   "edition": "student",
-  "release": "00d49d687d588494",
+  "release": "c83c9d4535f3d657",
   "baseline": "ef8c3c4f373c8d1619d839963cc0d266c0ca9b60",
   "officialExams": 40,
   "bundledPracticeSets": 6,
@@ -8,7 +8,7 @@
   "artwork": 719,
   "browserDataIncluded": false,
   "design": "shared academic notebook components for both subjects",
-  "offlineResources": 315,
+  "offlineResources": 324,
   "subjects": {
     "math": {
       "officialExams": 40,
@@ -31,5 +31,13 @@
   },
   "czechArchiveDocuments": 110,
   "motion": "shared, event-driven, reduced-motion aware",
-  "auditDate": "2026-11-30"
+  "auditDate": "2026-11-30",
+  "generator": {
+    "mathTopics": 25,
+    "czechTopics": 22,
+    "practice": true,
+    "timedTest": true,
+    "minCount": 1,
+    "maxCount": 40
+  }
 }
